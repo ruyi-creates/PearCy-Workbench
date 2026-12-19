@@ -1,0 +1,6 @@
+[
+ {
+  "name": "dialog-01-choose-dir-via-webview",
+  "js": "\nconst wait=ms=>new Promise(r=>setTimeout(r,ms));\nconst doc=document;\nconst waitFor=async(fn,limit)=>{const end=Date.now()+(limit||10000);\n while(Date.now()<end){let v=null;try{v=fn();}catch(_){v=null;}\n if(v)return v;await wait(150);}return null;};\nconst toastChanged=old=>waitFor(()=>{const t=doc.getElementById('toast')?.textContent||'';\n  return t&&t!==old?t:null;},10000)||'';\n\nconst toast=doc.getElementById('toast');\nconst old=toast?.textContent||'';\nconst button=doc.querySelector('[data-action=\"choose_dir\"]');\nif(!button)return {pass:false,reason:'no choose_dir button'};\nconst before=performance.now();\nbutton.click();\nconst text=await waitFor(()=>{const t=doc.getElementById('toast')?.textContent||'';\n  return /下载目录已更新|已取消选择|不支持目录选择|操作未完成/.test(t)?t:null;},10000)||'';\nreturn {text,elapsedMs:Math.round(performance.now()-before),\n  pass:text.indexOf('下载目录已更新')>=0};\n"
+ }
+]

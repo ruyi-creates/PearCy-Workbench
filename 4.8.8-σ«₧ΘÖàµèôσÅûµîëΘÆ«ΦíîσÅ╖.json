@@ -1,0 +1,12 @@
+[
+  {
+    "name": "actual-grab-button-with-row",
+    "result": {
+      "ok": true,
+      "value": {
+        "clickedGrab": true,
+        "row": "888"
+      }
+    }
+  }
+]

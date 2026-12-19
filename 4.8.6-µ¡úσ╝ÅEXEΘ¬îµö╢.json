@@ -1,0 +1,34 @@
+[
+  {
+    "name": "docked-and-floating-1024",
+    "result": {
+      "ok": true,
+      "value": {
+        "width": 1024,
+        "height": 640,
+        "canvasBottom": 557,
+        "controlsTop": 557,
+        "controlsBottom": 640,
+        "play": true,
+        "transparentBackground": "rgba(16, 21, 28, 0.22)",
+        "dockedRestored": true
+      }
+    }
+  },
+  {
+    "name": "docked-and-floating-narrow",
+    "result": {
+      "ok": true,
+      "value": {
+        "width": 640,
+        "height": 480,
+        "canvasBottom": 397,
+        "controlsTop": 397,
+        "controlsBottom": 480,
+        "play": true,
+        "transparentBackground": "rgba(16, 21, 28, 0.22)",
+        "dockedRestored": true
+      }
+    }
+  }
+]

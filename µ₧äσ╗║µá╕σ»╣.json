@@ -1,0 +1,19 @@
+{
+  "version": "4.8.1-20261130",
+  "sha256": "18773af7ca45a1822dfd3ba2bd4ae2dd76bac03985cbd36836a00acf9b117c56",
+  "frontend_assets_matched": 39,
+  "python_tests": 309,
+  "python_errors": 0,
+  "node_test_scripts_passed": 7,
+  "formal_exe": [
+    "old batch two tasks, current 502, colored QC, opinion and marker restored",
+    "rule API and rule management dialog opened",
+    "1024x640 long input and long error inner scrolling"
+  ],
+  "pending": [
+    "All new editing gestures have not each received manual Windows interaction acceptance",
+    "Clipboard external paste and audible speaker output not verified",
+    "Disconnected-drive acceptance has not been repeated for the merged build",
+    "Desktop existing executable has not been replaced"
+  ]
+}

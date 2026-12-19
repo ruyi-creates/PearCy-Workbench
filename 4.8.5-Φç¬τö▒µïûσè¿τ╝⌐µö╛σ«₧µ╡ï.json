@@ -1,0 +1,18 @@
+[
+  {
+    "name": "free-pan-anchored-zoom-and-play",
+    "result": {
+      "ok": true,
+      "value": {
+        "freePan": {
+          "x": 110,
+          "y": 60
+        },
+        "mouseAnchoredZoom": true,
+        "dragDoesNotTogglePlayback": true,
+        "playback": true,
+        "reset": true
+      }
+    }
+  }
+]

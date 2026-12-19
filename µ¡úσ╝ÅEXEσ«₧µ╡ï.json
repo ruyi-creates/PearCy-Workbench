@@ -1,0 +1,26 @@
+[
+  {
+    "name": "normal-reopen-final-exe",
+    "result": {
+      "ok": true,
+      "value": {
+        "tasks": 2,
+        "current": "u:aba45d4737eb",
+        "colors": true,
+        "opinion": true,
+        "markers": 1
+      }
+    }
+  },
+  {
+    "name": "rules-and-editor-assets",
+    "result": {
+      "ok": true,
+      "value": {
+        "rules": [],
+        "ruleManager": true,
+        "dialogVisible": true
+      }
+    }
+  }
+]

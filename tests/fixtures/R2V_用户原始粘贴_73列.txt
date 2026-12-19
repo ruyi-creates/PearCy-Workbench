@@ -1,0 +1,91 @@
+XH_t_YG7FzKYys_cut_000012_tn_000013	多类图参考	多主体	9/0/0	"https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_1_0b9e5206d8cc4d7d936e.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_2_03c9165a54802c8ded21.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_3_f0a209778929834a78a2.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_4_a2d0079fd2ab3daf8288.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_5_3a3130e98b19bbcb39cf.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_6_5f6710554607f5064850.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_7_ad99f79deb3bfa7de6d9.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_8_47abfd970c158d6fba04.jpg
+https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/references/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013-accaf3c46581a8f3/image_9_ac865916476b6d492d59.jpg"			https://media-cdn.example.invalid/video_data/demo_batch_b/sample_data_prep/specialists_1k_20261117/targets/multi_subject_1k/reference_20w/XH_t_YG7FzKYys_cut_000012_tn_000013/1936d5118b66cebb7b393730e0b7f2424a275fec42c52547f0ad8e25b5b16592.mp4							旋律参考｜音色参考	Yes	无	音色-相同｜音乐-同类不同个	"视频1：在歌曲《起风了》女声版伴奏下，一对年轻男女在老院落中欢快拥抱，随后叠化转场至夜晚街头的对视画面。
+音频1：一段高亢激昂的失真电吉他独奏音频，采用快速的推弦与滑音技巧，音色饱满且极具穿透力。"	电吉他乐器翻奏视频。	<场景1>：生活气息浓厚的室内房间，左侧摆放着棕色纸箱，背景为浅木色衣柜，右后方靠墙放着黑色吉他包与金属架，右下方地面有一个套着塑料袋的粉色镂空垃圾桶，桶旁放着黑色哑铃。	"主体1：年轻男性，未露出眼部以上面容，身穿黑色圆领短袖T恤与黑色长裤，胸前垂落黑色耳机线。
+主体2：薄荷绿琴身的双拾音器电吉他，配有棕色指板与白色圆点品记。"	画面右上角有白色半透明水印【DemoLogo】。	参考<音频1>的电吉他音色，结合<视频1>背景音乐《起风了》的旋律走向，<主体1>在<场景1>中使用<主体2>翻奏该曲目。	0-14秒，固定镜头，近景正面拍摄，在<场景1>中，<主体1>怀抱<主体2>坐着演奏，（背景音乐为电吉他独奏与伴奏结合的摇滚风乐曲，主奏电吉他音色与<音频1>相同，旋律走向与<视频1>中的歌曲《起风了》一致）。0-3秒，<主体1>右手持白色拨片在拾音器上方快速拨弦，左手在<主体2>指板中段品位灵活按弦、推弦。第3秒，<主体1>左手顺畅滑向琴颈高把位，随后迅速滑回中把位继续按弦。4-11秒，<主体1>配合旋律节奏持续拨弦，左手手指在指板上连续切换把位并做推弦揉弦动作。第12秒，<主体1>左手再次滑向右侧高把位按弦，随后移回中把位稳定弹奏至视频结束。	"## 任务类型
+人物参考｜场景参考
+
+## 参考关系标签
+Yes
+
+## 视觉标签
+实体/ip-相同｜场景-相同
+
+## 听觉标签
+无
+
+## 输入描述
+<图片1>：穿红棕色衬衫、戴细银项链的黑发年轻女子站在绿植前，左下角有白字黑边字幕【uddenly afraid of】。
+<图片2>：<图片1>中的女子站在绿植前，左侧露出蓝色衣物边缘，下方有字幕【as been delayed for days】。
+<图片3>：穿蓝色牛仔衬衫、内搭黑白条纹白T恤的黑发年轻男子转头向右看，下方有字幕【Why don't we just not g】。
+<图片4>：<图片3>中的男子看向右下方，右侧露出红棕色衣物，下方有字幕【Why don't we just not get mar】。
+<图片5>：<图片3>中的男子垂眸低头，右侧露出红棕色衣物，下方带有模糊遮罩条。
+<图片6>：<图片1>中的女子垂眸，左侧露出蓝色衣物，下方有字幕【t get married for the ti】。
+<图片7>：<图片3>中的男子面部近景，闭着双眼。
+<图片8>：<图片1>中的女子转头看向右侧，脑后夹着黑白波点蝴蝶结发夹，下方有字幕【uld be happier than now】。
+<图片9>：<图片3>中的男子与<图片8>中背对侧立的女子同框站在绿树前，下方带有模糊遮罩条。
+
+## 基调
+现代都市情感剧片段。
+
+## 场景
+<场景1>：<图片1>、<图片2>、<图片3>、<图片4>、<图片5>、<图片6>、<图片7>、<图片8>、<图片9>中的户外林荫道，背景是茂密的绿叶树木与树干，左后方远处有一座翘角中式亭子。
+
+## 主体
+<主体1>：<图片3>、<图片4>、<图片5>、<图片7>、<图片9>中的黑发年轻男子，身穿敞开的蓝色长袖牛仔衬衫，内搭胸前印有黑白灰横条纹图案的白色圆领T恤，成熟低沉的青年男声。
+<主体2>：<图片1>、<图片2>、<图片6>、<图片8>、<图片9>中的黑发年轻女子，长发半扎，脑后别着黑白波点发夹，脖戴细银项链，身穿红棕色翻领衬衫。
+
+## 画面元素
+画面上下方带有黑色宽画幅遮幅，底部中央有一条半透明模糊遮罩带。
+
+## 总结
+在<场景1>中，<主体1>与<主体2>并排缓步前行，<主体1>低声询问<主体2>关于结婚的想法，<主体2>沉默倾听。
+
+## 自然指令
+0-5秒，中景跟拍，<主体1>位于画面左侧，<主体2>位于画面右侧，两人并排向前缓步走动。<主体1>微皱眉头、垂眸低头，神色凝重地用低沉迟疑的语气说{你是没想好，没想明白}，期间第1秒他短暂转头看了一眼身旁的<主体2>后又收回目光；<主体2>全程神情低落，目光斜向下看，一言不发。0-2秒，画面下方中央浮现白字黑边的英文字幕【Haven't you figured it out】。第2秒，字幕消失，<主体1>轻微抿嘴停顿。第3秒，<主体1>继续低声说{还是就，不想结了}，同时下方中央浮现白字黑边的英文字幕【or you just don't want to get married?】，<主体2>微微垂下视线，第4秒字幕消失。"	"## 任务类型
+人物参考｜场景参考
+
+## 参考关系标签
+是
+
+## 视觉标签
+实体/IP - 相同｜场景 - 相同
+
+## 听觉标签
+无
+
+## 输入描述
+<图片1>：穿焦糖色翻领衬衫、戴细银项链的黑发年轻女子，背景是虚化的绿色树林，下方有白字黑边字幕【uddenly afraid of】。
+<图片2>：穿焦糖色翻领衬衫，佩戴细银项链，侧脸看向画面右侧，神情略带错愕的黑发年轻女子。背景是虚化的绿树，右侧立着带有蓝色标识的灰色路灯杆，画面左下角露出一小部分蓝色衣物，下方有白字黑边字幕【as been delayed for days】。
+<图片3>：穿蓝色牛仔衬衫、内搭黑白条纹白 T 恤的黑发年轻男子转头看向画面右侧，下方有白字黑边字幕【Why don't we just not g】。
+<图片4>：穿蓝色牛仔衬衫、内搭黑白条纹白 T 恤的黑发年轻男子目光看向画面右侧，右侧露出红棕色衣物，下方有白字黑边字幕【Why don't we just not get mar】。
+<图片5>：穿蓝色牛仔衬衫、内搭黑白条纹白 T 恤的黑发年轻男子垂眸低头，右侧露出红棕色衣物，下方带有模糊遮罩条。
+<图片6>：穿焦糖色翻领衬衫、戴细银项链的黑发年轻女子垂眸，左侧露出蓝色衣物，下方有白字黑边字幕【t get married for the ti】。
+<图片7>：穿蓝色牛仔衬衫、内搭黑白条纹白 T 恤的黑发年轻男子面部近景，闭着双眼。
+<图片8>：身穿焦糖色翻领衬衫，佩戴细银项链，脸朝向画面右侧的女子，脑后夹着黑白波点蝴蝶结发夹，下方有字幕【uld be happier than now】。
+<图片9>：画面左侧男子穿蓝色牛仔外套、内搭白 T 恤，低头神情凝重，右侧女子背对镜头大半，头发半扎、别着格纹发夹，身穿焦糖色衬衫，面向男子。背景是虚化的茂密绿叶，下方带有模糊遮罩条。
+
+## 基调
+现代都市情感剧片段。
+
+## 场景
+<场景1>：<图片1>、<图片2>、<图片3>、<图片4>、<图片5>、<图片>、<图片7>、<图片8>、<图片9>中的户外林荫道，背景是茂密的绿叶树木与树干，远端有一座翘角中式亭子。
+
+## 主体
+<主体1>：<图片3>、<图片4>、<图片5>、<图片7>、<图片9>中的黑发年轻男子，身穿敞开的蓝色长袖牛仔衬衫，内搭胸前印有黑白灰横条纹图案的白色圆领 T 恤，成熟低沉的青年男声。
+<主体2>：<图片1>、<图片2>、<图片6>、<图片8>、<图片9>中的黑发年轻女子，长发半扎，脑后别着黑白波点发夹，脖戴细银项链，穿焦糖色翻领衬衫。
+
+## 画面元素
+画面上下方带有黑色宽画幅遮幅，底部中央有一条半透明模糊遮罩带。
+
+## 总结
+<主体1>与<主体2>在<场景1>中并排缓步前行、<主体1>低声询问结婚想法的视频。
+
+## 自然指令
+0-5秒，中景，跟拍拍摄<主体1>与<主体2>并排向前缓步走动，<主体1>位于前景左侧，<主体2>位于右侧。<主体1>微皱眉头、垂眸低头，神色凝重，期间第1秒短暂转头看了一眼身旁的<主体2>后又收回目光，第2秒短暂停顿，<主体2>全程神情低落，目光斜向下看，一言不发。<主体1>用低沉迟疑的语气说{你是没想好，没想明白}，第3秒继续低声说{还是就，不想结了}。开场至第2秒，画面下方中央浮现白字黑边的英文字幕【Haven't you figured it out】，第2秒字幕消失，第3秒下方中央浮现英文字幕【or you just don't want to get married?】，第4秒字幕消失。"	张媛媛（11.19）	已完成																																												

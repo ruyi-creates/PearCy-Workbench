@@ -1,0 +1,15 @@
+[
+  {
+    "name": "real-video-preview-play-pause-exit",
+    "result": {
+      "ok": true,
+      "value": {
+        "previewPlaybackSeconds": 0.940964,
+        "pause": true,
+        "space": true,
+        "originalNodeRestored": true,
+        "playAfterExit": true
+      }
+    }
+  }
+]

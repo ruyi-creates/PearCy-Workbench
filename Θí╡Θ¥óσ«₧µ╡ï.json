@@ -1,0 +1,14 @@
+{
+  "initial": {
+    "width": 1424,
+    "height": 911
+  },
+  "result": {
+    "width": 1024,
+    "height": 640,
+    "grabBottom": 493.390625,
+    "pasteScroll": true,
+    "errorScroll": true
+  },
+  "source": "packaged Windows WebView2"
+}

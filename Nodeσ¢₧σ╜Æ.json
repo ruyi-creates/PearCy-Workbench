@@ -1,0 +1,30 @@
+[
+  {
+    "test": "test_immersive_preview.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_mainflow.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_multiline_range.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_selection.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_t2v_confirm.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_t2v_workmode.mjs",
+    "passed": true
+  },
+  {
+    "test": "test_timestamp_rules.mjs",
+    "passed": true
+  }
+]

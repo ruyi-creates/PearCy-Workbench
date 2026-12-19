@@ -1,0 +1,58 @@
+body.native-client .review-task-rail{scrollbar-width:thin;scrollbar-color:#a6b5c8 transparent}
+body.native-client .review-task-rail::before{display:none}
+.task-rail-tools{position:sticky;top:-12px;z-index:3;background:#eaf0f8;padding:5px 0 10px;display:flex;justify-content:center}
+body.native-client .task-management-button{font-size:11px;padding:4px 7px;min-height:24px;background:#f8fbff;color:#66809f;border:1px solid #d1deed;border-radius:6px}
+body.native-client .task-current-actions{display:flex;gap:5px;flex-shrink:0}
+body.native-client .task-current-actions button{font-size:11px;padding:5px 8px;background:#f2f6fc;border-color:#dce4ef;color:#607b9b}
+body.native-client .task-row-edit{font-size:11px;padding:5px 8px;background:#eaf3ff;border:1px solid #cbdff5;border-radius:6px;color:#2466a8;white-space:nowrap}
+body.native-client .identity-hint{font-size:12px;line-height:1.6;color:#75859a;margin:8px 0 14px}
+[data-task-key]{position:relative}
+body.native-client .review-task-rail>button{padding-left:13px}
+.task-sort-grip{display:inline-grid;place-items:center;width:19px;min-height:28px;cursor:grab;touch-action:none;color:#97a9bf;font-size:18px;flex-shrink:0;user-select:none}
+.review-task-rail .task-sort-grip{position:absolute;left:0;top:8px;width:13px;font-size:16px}
+.task-sort-grip:focus-visible{outline:2px solid #0879f9;border-radius:4px}
+.task-sorting,.task-sorting *{cursor:grabbing!important;user-select:none!important}
+.task-sort-ghost{position:fixed;z-index:1200;pointer-events:none;background:#fff;color:#0879f9;border:1px solid #b9d2f2;box-shadow:0 5px 20px #22385425;padding:9px 14px;border-radius:8px;font-size:13px}
+.task-drop-before{box-shadow:0 -3px #0879f9!important}.task-drop-after{box-shadow:0 3px #0879f9!important}
+.library-layer,.library-confirm,.reference-grid-layer{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:24px;background:#14273c66}
+.library-confirm{z-index:450}
+.library-card,.reference-grid-card{width:min(850px,95vw);max-height:85dvh;display:flex;flex-direction:column;background:#fff;border:1px solid #dce4ee;border-radius:14px;box-shadow:0 20px 65px #10223933;overflow:hidden;color:#344052}
+.library-card>header,.reference-grid-card>header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:22px 24px 15px}
+.library-card h2{font-size:20px;margin:0;font-weight:650}.library-card header p{font-size:12px;color:#8290a3;margin:8px 0 0}
+.library-card header>button,.reference-grid-card header>button{font-size:23px;width:32px;height:32px;border:0;background:#f1f5f9}
+.library-tabs{display:flex;gap:6px;padding:0 24px 15px;border-bottom:1px solid #e6ebf2}
+.library-tabs button{padding:7px 13px;font-size:13px}.library-tabs .on{background:#e8f2ff;color:#0879f9;border-color:#cbdff9}
+.library-list{overflow:auto;min-height:100px;padding:0 24px;overscroll-behavior:contain}
+.library-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid #eaf0f6;padding:16px 0}
+.library-row-title{min-width:0;flex:1}.library-row-title strong{font-size:14px;font-weight:600}.library-row-title small{display:block;margin-top:7px;font-size:11px;color:#8492a5;overflow-wrap:anywhere}
+.library-row-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:310px}.library-row-actions button{font-size:11px;padding:5px 8px;background:#f7faff}
+.library-message{min-height:33px;padding:8px 24px;color:#c05e54;font-size:12px}.library-empty{padding:35px;text-align:center;color:#97a4b6;font-size:13px}
+.library-confirm-card{max-width:500px;background:#fff;border-radius:13px;padding:25px;color:#344052;box-shadow:0 20px 55px #10223933}
+.library-confirm-card h3{font-size:18px;margin:0 0 14px}.library-confirm-card p{font-size:13px;line-height:1.8;color:#77869b}.library-confirm-card>div{display:flex;gap:8px;justify-content:flex-end;margin-top:23px}.library-confirm-card button{padding:8px 14px;font-size:13px}.library-confirm-card .danger{background:#d95f63;color:#fff;border-color:#d95f63}.confirm-path{overflow-wrap:anywhere;background:#f5f8fc;padding:9px;border-radius:6px;font-size:11px!important}
+body.native-client.review-mode .review-doc .doc,body.native-client.review-mode .doc.editing-doc textarea{overflow-y:scroll!important;overflow-x:hidden!important;scrollbar-width:auto!important;scrollbar-color:#9baec5 #f2f5f9;overscroll-behavior:contain}
+body.native-client.review-mode .review-doc .doc::-webkit-scrollbar,body.native-client.review-mode .doc.editing-doc textarea::-webkit-scrollbar{display:block!important;width:12px!important}
+body.native-client.review-mode .review-doc .doc::-webkit-scrollbar-track,body.native-client.review-mode .doc.editing-doc textarea::-webkit-scrollbar-track{background:#f2f5f9;border-radius:8px}
+body.native-client.review-mode .review-doc .doc::-webkit-scrollbar-thumb,body.native-client.review-mode .doc.editing-doc textarea::-webkit-scrollbar-thumb{background:#9baec5;border:3px solid #f2f5f9;border-radius:8px}
+.document-navigation{display:flex;align-items:center;gap:5px;padding:6px 0;border-top:1px solid #e7edf4;flex-shrink:0}
+body.native-client .document-navigation button{font-size:11px;white-space:nowrap;padding:4px 7px;background:#f6f9fd;border-color:#dfe7f1}
+.document-navigation input[type=range]{flex:1;min-width:50px;width:70px;border:0;accent-color:#0879f9;padding:0;cursor:ew-resize;box-shadow:none}
+.document-percent{font-size:11px;color:#7790ad;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.reference-navigation{display:flex;gap:5px;align-items:center;padding:7px 10px;background:#f7faff;border-top:1px solid #dfe7f1;flex-shrink:0;flex-wrap:wrap}
+.reference-count{flex:1;font-size:11px;color:#7f91a7;white-space:nowrap;min-width:65px}
+body.native-client .reference-navigation button{font-size:11px;padding:4px 8px;min-height:25px;white-space:nowrap;background:#fff;border-color:#d9e3f0}
+body.native-client.review-mode .review-assets{display:flex!important;flex-wrap:nowrap!important;gap:8px;padding:8px 10px 5px;overflow-x:scroll!important;overflow-y:hidden;scrollbar-width:auto;scrollbar-color:#9fb0c5 #edf2f8;touch-action:pan-y;overscroll-behavior:contain;max-height:142px;min-height:72px}
+body.native-client.review-mode .review-assets::-webkit-scrollbar{display:block!important;height:11px!important}
+body.native-client.review-mode .review-assets::-webkit-scrollbar-thumb{background:#9fb0c5;border:2px solid #edf2f8;border-radius:7px}
+body.native-client.review-mode .review-assets .refcard{flex:0 0 92px;min-width:92px;max-width:110px;white-space:normal;padding:6px;font-size:11px;user-select:none}
+.reference-panning,.reference-panning *{cursor:grabbing!important;user-select:none!important}.reference-panning .refcard{pointer-events:none}
+.reference-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:4px 22px 22px;overflow:auto}
+body.native-client .reference-grid-item{display:flex;flex-direction:column;align-items:stretch;border:1px solid #dce5f0;background:#f9fbfe;border-radius:9px;padding:8px;text-align:left;min-width:0}
+.reference-grid-item img,.reference-type{width:100%;height:100px;object-fit:contain;border-radius:5px;background:#eaf0f7}.reference-type{display:grid;place-items:center;color:#7790ac;font-size:18px}
+.reference-grid-item strong{font-size:12px;margin-top:8px;font-weight:500}.reference-grid-item small{font-size:10px;color:#8697ac;margin-top:5px}.reference-grid-item.selected{outline:2px solid #0879f9}
+@media(max-width:1100px){.library-row{align-items:flex-start;flex-direction:column}.library-row-actions{max-width:none}.document-navigation{gap:3px}.document-navigation button{padding:3px 5px!important}}
+/* 复核 E §7.3：素材卡下部不得被裁；长 ID/文件名省略或换行，末项可完整滚入视口。 */
+body.native-client.review-mode .review-assets{max-height:min(190px,26vh);overflow-y:auto!important;overflow-x:scroll!important;align-items:flex-start;padding-bottom:10px}
+body.native-client.review-mode .review-assets .refcard{flex:0 0 100px;max-width:120px;min-height:64px;height:auto;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35;text-overflow:ellipsis}
+body.native-client .task .tno,body.native-client .task .tname,body.native-client .task .tsub{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+body.native-client .task .tmeta{min-width:0;flex:1}
+body.native-client #tasks{overflow-x:hidden}

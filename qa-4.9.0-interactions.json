@@ -1,0 +1,18 @@
+[
+  {
+    "name": "qa-custom-rule-highlight-runtime",
+    "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));const values={基调:'轻松。',场景:'<场景1>：室内。',主体:'<主体1>：青年。',画面元素:'无。',总结:'<主体1>在<场景1>。',自然指令:'0-3秒，<主体1>点头。'};const runs=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,[{text:v,color:'black'}]]));tasks=[{...emptyTask,id:'QA-RULE-UI',sample:'QA-RULE-UI',name:'QA-RULE-UI',row:'QR',folder:'QR',project:'t2v',duration:6,assets:[],machine_sections:values,sections:values,section_runs:runs,sections_saved:true}];current='QA-RULE-UI';docMode='sections';window.task=window.r2vTask;setPage('review');renderDocs();await wait(400);await api('rule_save',{rule:{name:'QA自定义命中',pattern:'主体1',match:'keyword',level:'warn',project:'t2v',docs:['annotated'],fields:['自然指令']}});await R2VRuleHighlight.loadRules('t2v');let error='';try{R2VRuleHighlight.runHighlight();}catch(e){error=e.message;}return {rules:R2VRuleHighlight.rules.map(r=>r.name),error,overlayCount:document.querySelectorAll('[data-rule-overlay]').length};"
+  },
+  {
+    "name": "qa-copy-guard-coverage",
+    "js": "return {singleCellButtons:[...document.querySelectorAll('.sec-copy')].map(b=>({label:b.getAttribute('aria-label'),guarded:!!b.__pfGuarded})),main:!!document.getElementById('copy-sections-main')?.__pfGuarded,rich:!!document.getElementById('copy-sections-rich')?.__pfGuarded,review:!!document.getElementById('copy-review')?.__pfGuarded};"
+  },
+  {
+    "name": "qa-new-marks-cannot-be-clicked",
+    "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));const area=document.querySelector('.sec-input[data-sec=\"自然指令\"]');const text='0-3秒，<主体9>点头。';R2VRichText.write(area,text,[{text,color:'black'}]);await R2VProofread.refresh({force:true});await wait(300);const marks=[...document.querySelectorAll('.pf-mark')];return {marks:marks.length,pointerEvents:marks.map(m=>getComputedStyle(m).pointerEvents),seekTargets:document.querySelectorAll('[data-pf-seek]').length,badge:document.getElementById('pf-count')?.textContent};"
+  },
+  {
+    "name": "qa-rule-manager-builtins-and-toggle-persistence",
+    "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));R2VRuleManager.open();await wait(500);const text=document.getElementById('rule-list')?.textContent||'';const before=localStorage.getItem('pf-highlight');R2VProofread.setEnabled(false);const after=localStorage.getItem('pf-highlight');return {listText:text,builtinVisible:text.includes('编号重复定义'),customVisible:text.includes('QA自定义命中'),before,after,enabled:R2VProofread.enabled,toolbarText:document.getElementById('pf-toggle')?.textContent};"
+  }
+]

@@ -1,0 +1,6 @@
+[
+ {
+  "name": "dialog-02-open-batch-via-webview",
+  "js": "\nconst wait=ms=>new Promise(r=>setTimeout(r,ms));\nconst doc=document;\nconst waitFor=async(fn,limit)=>{const end=Date.now()+(limit||10000);\n while(Date.now()<end){let v=null;try{v=fn();}catch(_){v=null;}\n if(v)return v;await wait(150);}return null;};\nconst toastChanged=old=>waitFor(()=>{const t=doc.getElementById('toast')?.textContent||'';\n  return t&&t!==old?t:null;},10000)||'';\n\nconst toast=doc.getElementById('toast');\nconst old=toast?.textContent||'';\nconst button=doc.querySelector('[data-action=\"open_batch\"]');\nif(!button)return {pass:false,reason:'no open_batch button'};\nconst before=performance.now();\nbutton.click();\nconst text=await waitFor(()=>{const t=doc.getElementById('toast')?.textContent||'';\n  return /已打开所选批次|已取消选择|不支持目录选择|操作未完成/.test(t)?t:null;},10000)||'';\nconst t=r2vTask&&r2vTask();\nreturn {text,sample:t&&t.sample,project:t&&t.project,\n  elapsedMs:Math.round(performance.now()-before),\n  pass:text.indexOf('已打开所选批次')>=0&&!!t};\n"
+ }
+]

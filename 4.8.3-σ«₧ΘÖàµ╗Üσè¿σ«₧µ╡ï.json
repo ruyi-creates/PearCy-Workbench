@@ -1,0 +1,32 @@
+[
+  {
+    "name": "screenshot-size-scroll-drag",
+    "result": {
+      "ok": true,
+      "value": {
+        "width": 875,
+        "height": 1020,
+        "scrollMax": 13285,
+        "bottomReached": 13285,
+        "topReached": 0,
+        "navigationBottom": 984,
+        "overflow": "scroll"
+      }
+    }
+  },
+  {
+    "name": "small-window-scroll-drag",
+    "result": {
+      "ok": true,
+      "value": {
+        "width": 1024,
+        "height": 640,
+        "scrollMax": 13635,
+        "bottomReached": 13635,
+        "topReached": 0,
+        "navigationBottom": 612,
+        "overflow": "scroll"
+      }
+    }
+  }
+]

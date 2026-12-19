@@ -1,0 +1,108 @@
+/* R2V 目标视频全窗口沉浸预览（规格 §9.1）。
+   统一预览器 #r2v-media-viewer 已独立 fixed 覆盖全窗口，底层工作台保持静止不卸载、不重排。 */
+body.immersive-preview.review-mode {
+  overflow: hidden;
+}
+
+/* R2V 主流程：模式选择与点选修正面板 */
+.r2v-mode{padding:10px 12px;margin-bottom:10px;border:1.5px solid #000;border-radius:8px;background:#f4ead4}
+.r2v-project-row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:800;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #b7a67f}
+.r2v-project-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.r2v-project-note{font-size:11px;font-weight:500;color:#5f5546}
+.r2v-mode-row{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.r2v-mode-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.r2v-advanced{margin-top:8px;font-size:12px}
+.r2v-advanced summary{cursor:pointer;color:#5f5546}
+.r2v-advanced-slot label{display:flex;align-items:center;gap:6px;margin-top:6px}
+.r2v-advanced-note{margin:6px 0 0;color:#5f5546;line-height:1.5}
+#r2v-fix-panel{margin-top:10px;padding:10px 12px;border:2px solid #b57a13;border-radius:8px;background:#fff8e9;max-height:260px;overflow:auto}
+.r2v-fix-title{font-weight:800;font-size:12px;margin-bottom:8px}
+.r2v-fix-task{padding:6px 0;border-top:1px solid #d9c9a3}
+.r2v-fix-heading{font-weight:800;font-size:12px}
+.r2v-fix-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;margin-top:4px}
+.r2v-role-hint{color:#5f5546;background:#fff1cc;border-radius:4px;padding:4px 6px}
+.r2v-pick{padding:4px 7px;font-size:11px;min-height:26px;background:#f2b134;border:1px solid #000;border-radius:5px;cursor:pointer}
+
+/* 统一媒体预览器：三行 grid（顶栏 / 画布 / 底栏），控件永不覆盖画布。
+   顶栏与底栏各只有一套；按钮固定高度与最小宽度，文字长短不影响对齐。 */
+.r2v-media-viewer{position:fixed;inset:0;z-index:200;background:#000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;contain:layout style paint}
+.r2v-media-viewer[hidden]{display:none!important}
+.r2v-media-topbar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(12,16,20,.94);border-bottom:1px solid #2a323b;opacity:0;pointer-events:none;transition:opacity .18s ease}
+body.immersive-controls .r2v-media-topbar{opacity:1;pointer-events:auto}
+.r2v-media-title{flex:1;min-width:0;text-align:center;color:#dfe7ef;font:700 13px/1.4 inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r2v-media-back{height:30px;padding:0 12px;border-radius:6px;border:1px solid #596473;background:#252c35;color:#fff;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;flex:none;min-width:118px}
+.r2v-media-back:hover{background:#3a4654}
+.r2v-media-back[hidden]{display:none!important}
+.r2v-media-canvas{position:relative;z-index:1;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:grab}
+.r2v-media-canvas:active{cursor:grabbing}
+.r2v-media-content{position:absolute;inset:0;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;transform-origin:center center;will-change:transform}
+.r2v-media-content img,.r2v-media-content video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.r2v-media-viewer[data-fit="fill"] .r2v-media-content img,
+.r2v-media-viewer[data-fit="fill"] .r2v-media-content video{object-fit:cover}
+.r2v-media-bottom{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:rgba(12,16,20,.94);border-top:1px solid #2a323b;opacity:0;pointer-events:none;transition:opacity .18s ease}
+body.immersive-controls .r2v-media-bottom{opacity:1;pointer-events:auto}
+.r2v-media-row{display:flex;align-items:center;gap:6px;min-height:30px}
+.r2v-media-btn{height:30px;min-width:64px;padding:0 10px;border-radius:6px;border:1px solid #596473;background:#252c35;color:#fff;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;flex:none}
+.r2v-media-btn:hover:not(:disabled){background:#3a4654}
+.r2v-media-btn:disabled{opacity:.38;cursor:not-allowed}
+.r2v-media-nav{min-width:86px}
+.r2v-media-nav[hidden],.r2v-media-tool[hidden]{display:none!important}
+.r2v-media-sep{width:1px;height:20px;background:#3a4654;flex:none}
+.r2v-media-spacer{flex:1 1 auto;min-width:0}
+.r2v-media-fold{min-width:60px}
+/* 收起态：隐藏导航与工具按钮，只留细进度条与「展开」入口。 */
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-nav,
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-tool,
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-sep{display:none}
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-bottom{gap:2px;padding:4px 12px}
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-row{min-height:24px}
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-fold{height:24px;min-width:56px}
+.r2v-media-progress{display:flex;align-items:center;gap:9px}
+.r2v-media-progress[hidden]{display:none!important}
+.r2v-media-time{flex:none;color:#c7d2dd;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.r2v-media-range{flex:1 1 auto;min-width:0;height:6px;accent-color:#31a3c4;cursor:pointer}
+.r2v-media-speeds{display:inline-flex;align-items:center;gap:3px;flex:none}
+.r2v-media-speed{height:24px;min-width:34px;padding:0 6px;border-radius:5px;border:1px solid #596473;background:#252c35;color:#dfe7ef;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;white-space:nowrap}
+.r2v-media-speed:hover{background:#3a4654}
+.r2v-media-speed.on{background:#e8542f;border-color:#e8542f;color:#fff}
+.r2v-media-viewer[data-collapsed="1"] .r2v-media-range{height:3px}
+
+/* 时间戳校验：诊断只作装饰层，不设 color，不进入复制序列化。 */
+/* Match the proofread overlay fix: thinner timestamp line, slightly below glyphs. */
+.r2v-ts-mark{background:rgba(220,155,4,.22);border-bottom:1px wavy #dc9b04;transform:translateY(3px);pointer-events:none}
+.r2v-ts-reversed{background:rgba(216,57,49,.2);border-bottom-color:#d83931}
+.r2v-ts-panel{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:11px}
+.r2v-ts-panel[hidden]{display:none!important}
+.r2v-ts-title{font-weight:700;color:#5f5546;margin-right:2px}
+.r2v-ts-item{border:1px solid #dc9b04;background:#fff8e9;color:#5f4633;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r2v-ts-reversed.r2v-ts-item{border-color:#d83931;background:#fff0ef;color:#7a2b26}
+.r2v-ts-toggle{font-size:11px;padding:6px 9px;border:1px solid #d6e0ed;border-radius:6px;background:#fff;cursor:pointer}
+/* T2V 标注/质检工作模式：来源只读、模式切换、质检意见独立。 */
+#t2v-workmode{padding:9px 12px;margin:8px 0;border:1.5px solid #b57a13;border-radius:8px;background:#fff8e9;font-size:12px}
+#t2v-workmode[hidden]{display:none!important}
+.t2v-wm-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.t2v-wm-hint{color:#6b6152;font-size:11px;font-weight:500}
+.t2v-wm-sources details{margin:4px 0}
+.t2v-wm-sources summary{cursor:pointer;color:#5f5546;font-weight:700}
+.t2v-wm-source-row{display:flex;gap:6px;padding:2px 0 2px 10px;line-height:1.5;overflow-wrap:anywhere}
+.t2v-wm-source-row b{flex:none;color:#7a6a4a}
+.t2v-wm-source-row span{color:#3a342b}
+.t2v-wm-opinion{display:flex;flex-direction:column;gap:4px;margin-top:7px;font-weight:700}
+.t2v-wm-opinion[hidden]{display:none!important}
+.t2v-wm-opinion textarea{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d0bf92;border-radius:6px;font-size:12px;font-weight:400;resize:vertical}
+.t2v-wm-status{margin-top:5px;color:#6b6152;font-size:11px}
+
+/* Docked controls occupy their own row; floating is an explicit optional mode. */
+#r2v-media-viewer { box-sizing:border-box; grid-template-rows:auto minmax(0,1fr) auto; }
+#r2v-media-viewer > .r2v-media-canvas { grid-row:2; position:relative; min-height:0; min-width:0; }
+#r2v-media-viewer > .r2v-media-topbar { grid-row:1; position:relative; inset:auto; flex-shrink:0; }
+#r2v-media-viewer > .r2v-media-bottom { grid-row:3; position:relative; inset:auto; box-sizing:border-box; max-width:100%; }
+#r2v-media-viewer[data-controls-mode="docked"] > .r2v-media-topbar,
+#r2v-media-viewer[data-controls-mode="docked"] > .r2v-media-bottom { opacity:1; pointer-events:auto; background:#10151c; }
+#r2v-media-viewer .r2v-media-row { flex-wrap:wrap; }
+#r2v-media-viewer .r2v-media-play,#r2v-media-viewer .r2v-media-close { min-height:30px; padding:4px 12px; color:#fff; background:#252c35; border:1px solid #596473; border-radius:6px; cursor:pointer; flex:none; }
+#r2v-media-viewer[data-controls-mode="floating"] { grid-template-rows:auto minmax(0,1fr); }
+#r2v-media-viewer[data-controls-mode="floating"] > .r2v-media-bottom { position:absolute; left:8px; right:8px; bottom:8px; grid-row:auto; background:rgba(16,21,28,.22); border:1px solid rgba(255,255,255,.18); border-radius:8px; }
+#r2v-media-viewer[data-controls-mode="floating"] .r2v-media-btn,
+#r2v-media-viewer[data-controls-mode="floating"] .r2v-media-play { background:rgba(16,21,28,.45); }
+#r2v-media-viewer[data-collapsed="1"] .r2v-media-layout { display:none; }

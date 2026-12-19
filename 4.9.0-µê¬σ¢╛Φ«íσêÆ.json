@@ -1,0 +1,1 @@
+[{"name": "screenshot-ready", "size": [1440, 950], "pause": true, "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!window.R2VProofread;i++)await wait(100);setPage('review');await wait(600);return {page:'review',bar:!!document.getElementById('pf-bar'),tasks:tasks.length};"}]

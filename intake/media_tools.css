@@ -1,0 +1,32 @@
+/* Bound each scroll surface to the viewport, including its last item. */
+body.native-client:not(.review-mode){height:100dvh;overflow:hidden}
+body.native-client:not(.review-mode) .window{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body.native-client:not(.review-mode) .titlebar,body.native-client:not(.review-mode) .statusbar{flex-shrink:0}
+body.native-client:not(.review-mode) .body{flex:1;min-height:0;overflow:auto;align-items:stretch}
+body.native-client:not(.review-mode) .col-left{display:flex;flex-direction:column;min-height:0;gap:18px}
+body.native-client:not(.review-mode) .panel.input{flex-shrink:0}
+body.native-client:not(.review-mode) .panel.tasks{display:flex;flex-direction:column;flex:1;min-height:160px;overflow:hidden}
+body.native-client:not(.review-mode) .panel.tasks>.phead{flex-shrink:0}
+body.native-client:not(.review-mode) .pbody.tasklist{flex:1;min-height:0;max-height:none;overflow-y:auto;padding-bottom:20px;scroll-padding-block:16px}
+body.native-client:not(.review-mode) .col-right{display:grid;grid-template-rows:minmax(230px,1fr) minmax(230px,1fr);min-height:0;gap:18px}
+body.native-client:not(.review-mode) .panel.mats,body.native-client:not(.review-mode) .panel.script{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body.native-client:not(.review-mode) .panel.mats>.phead,body.native-client:not(.review-mode) .panel.script>.phead{flex-shrink:0;flex-wrap:wrap}
+body.native-client:not(.review-mode) .panel.mats>.pbody,body.native-client:not(.review-mode) .panel.script>.pbody{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+body.native-client:not(.review-mode) #assets{flex:1;min-height:70px;overflow:auto;max-height:none;padding-bottom:18px}
+body.native-client:not(.review-mode) .local-import-zone,body.native-client:not(.review-mode) .asset-actions,body.native-client:not(.review-mode) .tabs,body.native-client:not(.review-mode) .ai-row{flex-shrink:0}
+body.native-client:not(.review-mode) .local-import-zone{margin:0;padding:10px 12px}
+body.native-client:not(.review-mode) #home-doc{flex:1;min-height:60px;height:auto;overflow:auto}
+body.native-client .video-swap,body.native-client .reference-focus-open,body.native-client .media-replace{padding:5px 8px;font-size:11px;white-space:nowrap;border:1px solid #d0dfef;border-radius:7px;background:#eff6ff;color:#3974ab}
+body.native-client .media-replace{margin-left:auto;background:#f8fafc;color:#7e90a4}
+body.native-client .reference-focus-open{margin-left:auto;flex-shrink:0}
+body.native-client #reference-viewer>.vlabel{display:flex;align-items:center;gap:5px;height:auto;min-height:32px;flex-wrap:wrap}
+.reference-focus-layer{position:fixed;inset:44px 0 12px;z-index:480;background:#eef2f7;padding:8px;display:flex;flex-direction:column;gap:0}
+/* 无独立 header：媒体占满剩余空间；关闭按钮浮在媒体区内，Esc 提示复用同一按钮。 */
+.reference-focus-layer>.reference-focus-close{position:absolute;top:12px;right:14px;z-index:2;font-size:12px;padding:7px 12px;border-radius:8px;background:#fff;border:1px solid #d5dfed;color:#436588;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.reference-focus-content{flex:1;min-height:0;display:flex}.reference-focus-content>#reference-viewer{width:100%;height:100%;display:flex!important;flex-direction:column;min-height:0}
+.reference-focus-content .stage{position:relative!important;flex:1;min-height:0!important;height:auto!important;max-height:none!important;background:#20252d;border-radius:9px;overflow:hidden;display:grid;place-items:center}
+.reference-focus-content .stage video,.reference-focus-content .stage img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.reference-focus-content .mini-transport{flex-shrink:0;min-height:42px;display:flex;align-items:center;gap:10px}
+body.native-client .reference-navigation{flex-shrink:0;flex-wrap:wrap}
+body.native-client .review-assets{scroll-padding-inline:12px;padding-bottom:16px}
+@media(max-height:760px){body.native-client:not(.review-mode) .paste{min-height:70px;height:80px}body.native-client:not(.review-mode) .col-left{gap:12px}body.native-client:not(.review-mode) .col-right{grid-template-rows:minmax(200px,1fr) minmax(180px,1fr)}}

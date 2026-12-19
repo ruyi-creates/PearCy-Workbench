@@ -1,0 +1,14 @@
+# Distribution archives contain source, guides and build configuration.
+# Historical acceptance evidence and imported fixtures stay in the private checkout.
+fixtures export-ignore
+samples export-ignore
+tests/fixtures export-ignore
+tests/samples export-ignore
+verification export-ignore
+delivery export-ignore
+/*.json export-ignore
+/*.results export-ignore
+/*.txt export-ignore
+/requirements-build.txt -export-ignore
+/requirements-mac.txt -export-ignore
+/requirements-windows.txt -export-ignore

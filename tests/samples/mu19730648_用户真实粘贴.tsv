@@ -1,0 +1,22 @@
+mu19730648	延长/切镜后延长	https://media-cdn.example.invalid/video_data/demo_batch_a/r2v/music_v1020/media/mu19730648_target_video_01.mp4	145w	15.00 申报	2/1/0	"https://media-cdn.example.invalid/video_data/demo_batch_a/r2v/music_v1020/media/mu19730648_reference_image_01.png
+https://media-cdn.example.invalid/video_data/demo_batch_a/r2v/music_v1020/media/mu19730648_reference_image_02.png"											https://media-cdn.example.invalid/video_data/demo_batch_a/r2v/music_v1020/media/mu19730648_reference_video_01.mp4						"## 任务类型
+人物参考｜场景参考｜视觉风格参考
+## 提示
+参考<图片1>中的黑衣刺客和<图片2>中的白衣男子的外貌特征，结合<视频1>中的打斗场景、背景音乐和视觉美术风格，生成一段白衣男子施展绝技反击并斩杀黑衣刺客的视频。
+## 输入描述
+<图片1>：一张玄幻武侠风格的角色海报。
+<图片2>：一张白衣剑客沈惊鸿的人物设定图。
+<视频1>：夜晚幽暗竹林中交锋。
+## 基调
+氛围紧张肃杀的3D国风玄幻武侠动画短片片段。
+## 场景
+<场景1>：月下竹林。
+## 主体
+<主体1>：白衣剑客沈惊鸿。
+<主体2>：四名黑衣刺客。
+## 画面元素
+无。
+## 总结
+生成一段<主体1>施展绝技反击并斩杀<主体2>的视频。
+## 自然指令
+0-15秒，镜头多次切换。"

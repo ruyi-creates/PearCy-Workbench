@@ -1,0 +1,48 @@
+{
+  "scope": "规则与数据分层的最小可行性验证；不代表现有软件已经实现",
+  "real_sample": {
+    "event_count": 7,
+    "events": [
+      "第3秒",
+      "第7秒",
+      "第9秒",
+      "第11秒",
+      "第13秒",
+      "第14秒",
+      "第15秒"
+    ],
+    "diagnostics": []
+  },
+  "faulty_sample": {
+    "diagnostics": [
+      {
+        "rule": "duplicate",
+        "message": "时间戳重复：第7秒 与前面出现的动作时间点相同",
+        "excerpt": "道彩色烟轨，画面中央浮现文字【監督 上坪亮樹】。第7秒，镜头下移，（背景音乐继续）中景背拍<主体5>、"
+      },
+      {
+        "rule": "reversed",
+        "message": "时间戳倒置：第8秒 早于前面已出现的 第11秒",
+        "excerpt": "胸，<主体4>双手交握胸前，<主体3>双手抱头。第8秒，镜头后拉，带出画面左侧单手插兜的<主体7>与右"
+      }
+    ]
+  },
+  "layer_isolation": {
+    "plain_sha256_highlight_on": "6a4c4398a1abd26c0d34e7ef3e64e4be6d0d36d834a508a97b868be9a22d00cf",
+    "plain_sha256_highlight_off": "6a4c4398a1abd26c0d34e7ef3e64e4be6d0d36d834a508a97b868be9a22d00cf",
+    "rich_sha256_highlight_on": "87c8dddc8e152522aeb4754d2b86072ab7d5cc577d3fd8ef1dd55256e6efaba8",
+    "rich_sha256_highlight_off": "87c8dddc8e152522aeb4754d2b86072ab7d5cc577d3fd8ef1dd55256e6efaba8",
+    "manual_color_html": "第1秒，&lt;主体1&gt;向右<span style=\"color:#c00000\">移动</span>。第2秒，&lt;主体1&gt;停下。第2秒，&lt;主体1&gt;回头。"
+  },
+  "checks": {
+    "real_sample_has_no_duplicate_or_reversal": true,
+    "nonadjacent_duplicate_and_reversal_detected": true,
+    "faulty_sample_has_exactly_two_issues": true,
+    "faulty_sample_has_one_duplicate_and_one_reversal": true,
+    "plain_copy_unchanged_when_highlight_toggled": true,
+    "rich_copy_unchanged_when_highlight_toggled": true,
+    "rich_copy_contains_only_manual_color": true,
+    "diagnostics_not_written_into_copy": true
+  },
+  "all_passed": true
+}

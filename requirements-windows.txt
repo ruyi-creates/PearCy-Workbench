@@ -1,0 +1,5 @@
+# R2V PearCy - Windows dependencies
+# Same application as the macOS build; on Windows pywebview auto-selects
+# the EdgeChromium (or WinForms) backend. pyobjc is macOS-only and omitted.
+pywebview==6.2.1
+Pillow>=10.0

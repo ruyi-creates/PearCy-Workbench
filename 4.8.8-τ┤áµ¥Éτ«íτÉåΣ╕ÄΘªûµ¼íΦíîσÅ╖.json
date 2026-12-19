@@ -1,0 +1,33 @@
+[
+  {
+    "name": "reference-management-and-clipboard",
+    "result": {
+      "ok": true,
+      "value": {
+        "sort": true,
+        "singleDelete": true,
+        "batchDelete": true,
+        "restore": true,
+        "targetProtected": true,
+        "fileCopy": {
+          "passed": false,
+          "error": "素材复制未完成；请检查缺失文件或系统剪贴板"
+        },
+        "imageCopy": {
+          "passed": false,
+          "error": "图片剪贴板写入失败"
+        }
+      }
+    }
+  },
+  {
+    "name": "row-bound-before-first-import",
+    "result": {
+      "ok": true,
+      "value": {
+        "firstImportRow": "777",
+        "mismatchBlocked": true
+      }
+    }
+  }
+]

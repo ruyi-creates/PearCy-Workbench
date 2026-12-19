@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const source = fs.readFileSync('intake/proofread.js', 'utf8');
+const rules = source.slice(source.indexOf('      const allowed = [];'), source.indexOf('      const stack=[];'));
+const check = new Function('text', 'const area = {}, flat = {text}, wordEntries = [];\n' + rules + '\nreturn wordEntries;');
+const spaces = (text) => check(text).filter(issue => issue.kind === 'space').map(issue => issue.word);
+assert.deepEqual(spaces('## 主体\n【A B】《A B》{A B}'), []);
+assert.deepEqual(spaces('中景 拍摄\u00a0前推\u202f摇镜　后拉\u200b'), [' ', '\u00a0', '\u202f', '　', '\u200b']);
+assert.deepEqual(spaces('##  主体\n【未闭合\n中景 拍摄'), [' ', ' ']);
+assert.deepEqual(check('近景景、沙沙、右手右手、慢慢').map(issue => issue.word), ['慢慢']);

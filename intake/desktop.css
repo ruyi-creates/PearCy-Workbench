@@ -1,0 +1,79 @@
+/* Native client: one toolbar, no second browser frame. */
+body.native-client{border:1px solid #ccd4df;min-height:100dvh;box-sizing:border-box;font-weight:400}
+body.native-client .titlebar{padding-left:22px;padding-right:0;gap:12px;user-select:none;align-items:center}
+body.native-client .btn:active,body.native-client .btn.go:active{transform:none}
+body.native-client .panel.mats .phead,body.native-client .panel.script .phead{background:#f8fafc;color:#344052;font-weight:600}
+body.native-client .panel.mats .phead .h-deco{background:#edf3fb;color:#78879c;border:0;border-radius:6px;padding:5px 8px;box-shadow:none;transform:none;font-weight:500}
+body.native-client .panel.script,body.native-client .panel.script .pbody{background:#fff}
+body.native-client .counter{background:#f3f6fb;border:1px solid #dce3ed;box-shadow:none;border-radius:8px}
+body.native-client .counter span{color:#8290a4;font-weight:400}
+body.native-client .cnum{color:#344052;background:#fff;font-weight:600}
+body.native-client .btn.go{background:#0879f9;color:#fff;border:1px solid #0879f9;font-size:15px;font-weight:600;box-shadow:none}
+body.native-client .btn.clear{background:#f7f9fc;color:#7a879a;border:1px solid #dce3ed}
+body.native-client .tab{border:1px solid #dce3ed;box-shadow:none;background:#f4f6fa;color:#77859a;font-weight:500;border-radius:6px}
+body.native-client .tab.on{border-color:#d0e2fc;background:#e6f0ff;color:#0879f9}
+body.native-client .ai,body.native-client .copy{border:1px solid #d6e5fc;box-shadow:none;background:#edf4ff;color:#0871ed;font-weight:500;border-radius:6px}
+body.native-client .task.sel .tname,body.native-client .task.sel .tno,body.native-client .task.sel .tsub{color:#2b5b99}
+body.native-client .role,body.native-client .mno,body.native-client .mat .pick{box-shadow:none;border:1px solid #dce3ed;border-radius:5px}
+body.native-client .review-doc{border-top:1px solid #dce2e9}
+body.native-client .brand{height:100%;cursor:default}
+body.native-client .brand h1{pointer-events:none}
+body.native-client .brand .logo{pointer-events:none}
+body.native-client .brand .logo{background:transparent;width:34px;height:34px}
+body.native-client .brand .logo::after{display:none}
+body.native-client .brand .logo img{width:100%;height:100%;object-fit:contain;display:block}
+.client-version{font-size:10px;color:#8895a8;margin-left:2px;align-self:center}
+.native-caption{height:63px;display:flex;margin-left:4px;flex-shrink:0;align-self:stretch}
+.native-caption button{width:43px;border:0!important;border-radius:0!important;background:transparent;font-size:18px;color:#455369;display:grid;place-items:center;padding:0}
+.native-caption button:hover{background:#e0e5ed;filter:none!important}
+.native-caption button:last-child:hover{background:#e74b56;color:#fff}
+.native-caption .caption-min{width:11px;height:1px;background:currentColor}
+.native-caption .caption-max{width:11px;height:10px;border:1px solid currentColor}
+.native-caption .caption-close{font-size:22px;font-weight:300}
+body.native-client.review-mode .sheet-review{height:calc(100dvh - 95px)}
+.client-feedback-trigger{white-space:nowrap;background:transparent!important;color:#6f7f96!important;border-color:transparent!important;font-size:12px!important;padding:6px 9px!important}
+.client-feedback-layer{position:fixed;inset:0;z-index:300;background:#15253c55;display:flex;align-items:center;justify-content:center;padding:20px}
+.client-feedback-card{width:min(520px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:14px;background:#fff;box-shadow:0 20px 70px #13283f30;padding:26px;color:#344052;border:1px solid #e1e7ef}
+.client-feedback-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.client-feedback-top h2{font-size:20px;font-weight:650;margin:0}
+.client-feedback-top button{width:30px;height:30px;font-size:22px;border:0;background:#f1f4f8}
+.client-feedback-card p{font-size:13px;line-height:1.7;color:#7c899d;margin:0 0 16px}
+.client-feedback-card label{display:block;font-size:13px;margin-bottom:14px}
+.client-feedback-card select{display:block;margin-top:7px;width:100%;padding:8px}
+.client-feedback-card textarea{display:block;margin-top:7px;width:100%;height:155px;padding:12px;font:14px/1.7 inherit;border:1px solid #dbe2ec;border-radius:8px;background:#f9fbfd;color:#344052;resize:vertical;box-shadow:none}
+.client-feedback-card textarea:focus{outline:2px solid #0879f9;outline-offset:1px}
+.client-feedback-status{min-height:36px;font-size:12px;line-height:1.7;color:#47708e;margin:0 0 10px}
+.client-feedback-actions{display:flex;gap:8px;justify-content:flex-end}
+.client-feedback-actions button{padding:9px 16px;font-size:13px}
+.client-feedback-actions .primary{background:#0879f9;color:#fff;border-color:#0879f9}
+@media(max-width:1120px){body.native-client .titlebar{padding-left:12px;gap:5px}body.native-client .brand h1{font-size:18px}.client-version{display:none}.native-caption button{width:36px}.apple-modes button{padding:7px 8px}.client-feedback-trigger{padding:6px!important}}
+/* Real native move/resize loops; these handles only reserve the outer 6px. */
+body.native-system-drag .titlebar{app-region:drag;-webkit-app-region:drag}
+body.native-system-drag .titlebar button,body.native-system-drag .titlebar input,body.native-system-drag .titlebar select,body.native-system-drag .titlebar a,body.native-system-drag .titlebar details,body.native-system-drag .titlebar .native-caption,body.native-system-drag .titlebar .apple-modes{app-region:no-drag;-webkit-app-region:no-drag}
+.native-resize-edge{position:fixed;z-index:1000;touch-action:none;user-select:none}
+.edge-left,.edge-right{top:12px;bottom:12px;width:6px;cursor:ew-resize}.edge-left{left:0}.edge-right{right:0}
+.edge-top,.edge-bottom{left:12px;right:12px;height:6px;cursor:ns-resize}.edge-top{top:0}.edge-bottom{bottom:0}
+.edge-top-left,.edge-top-right,.edge-bottom-left,.edge-bottom-right{width:12px;height:12px}
+.edge-top-left{top:0;left:0;cursor:nwse-resize}.edge-top-right{top:0;right:0;cursor:nesw-resize}
+.edge-bottom-left{bottom:0;left:0;cursor:nesw-resize}.edge-bottom-right{bottom:0;right:0;cursor:nwse-resize}
+.native-window-maximized .native-resize-edge{display:none}
+.client-layout-trigger{background:transparent!important;color:#56718e!important;border-color:transparent!important;font-size:12px!important;padding:6px 8px!important;white-space:nowrap}
+.client-layout-menu{position:fixed;z-index:750;width:150px;padding:5px;background:#fff;border:1px solid #dce3ed;border-radius:10px;box-shadow:0 8px 28px #20365026}
+.client-layout-menu button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:10px 12px;font-size:13px;color:#34465e;border-radius:6px;box-shadow:none}
+.client-layout-menu button:hover,.client-layout-menu button:focus-visible{background:#eaf3ff;outline:none}
+@media(max-width:899px){
+ body.native-client .titlebar{padding-left:10px;gap:4px;min-width:0}
+ body.native-client .brand{min-width:0;gap:4px}body.native-client .brand h1{overflow:hidden;text-overflow:ellipsis;font-size:16px}
+ body.native-client .head-btns{gap:4px}body.native-client .head-btns>.btn,body.native-client .topmenu>summary{padding:7px 9px;font-size:12px}
+ body.native-client .native-caption button{width:32px}
+ body.native-client:not(.review-mode) .body{display:flex;flex-direction:column;overflow:auto;padding:12px;gap:12px}
+ body.native-client:not(.review-mode) .col-left{flex:none;min-height:480px;gap:12px}
+ body.native-client:not(.review-mode) .panel.tasks{flex:none;height:320px;min-height:160px}
+ body.native-client:not(.review-mode) .col-right{flex:none;display:grid;grid-template-rows:400px 500px;gap:12px}
+ body.native-client.review-mode .sheet-review{height:auto!important;min-height:calc(100dvh - 95px)}
+ body.native-client.review-mode .review-media>.panel{overflow:auto}
+ body.native-client.review-mode .viewers.compare{grid-template-columns:1fr}
+ body.native-client.review-mode .review-doc{min-height:520px}
+ body.native-client .local-entry-actions{flex-wrap:wrap}
+}
+@media(max-width:600px){body.native-client .client-feedback-trigger{display:none}body.native-client .brand h1{font-size:14px}.native-caption{margin-left:0}body.native-client .local-import-zone small{max-width:none}body.native-client .document-navigation{flex-wrap:wrap}}

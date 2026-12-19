@@ -1,0 +1,7 @@
+body.native-client .statusbar{gap:8px}
+body.native-client .statusbar #status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body.native-client .statusbar button{flex-shrink:0;min-height:21px;padding:2px 7px;font-size:11px;white-space:nowrap}
+body.native-client .asset-skip,body.native-client .select-ready{box-shadow:none;padding:5px 8px;min-height:26px;border:1px solid #d6e2f0;border-radius:6px;background:#edf4ff;color:#427bb8;font-size:11px;flex-shrink:0}
+body.native-client .asset-skip:disabled{background:#f2f4f7!important;color:#8994a5!important;border-color:#e0e5ec!important}
+body.native-client .asset-incomplete{background:#f8fafc;border-style:dashed}
+.missing-badge{display:block;font-size:10px;font-weight:400;color:#8794a7;margin-top:4px}

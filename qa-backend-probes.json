@@ -1,0 +1,69 @@
+{
+  "partial_scope": [
+    {
+      "rule": "PF-FMT-SECTION",
+      "reason": "章节顺序异常：当前为 自然指令，预期为 基调→场景→主体→画面元素→总结→自然指令。"
+    },
+    {
+      "rule": "PF-NUM-UNDEF",
+      "reason": "局部稿未包含定义章节，<主体3> 的定义范围不足，无法核对。"
+    }
+  ],
+  "space_number_parse": {
+    "text": "<主体 1>：青年。\n<主体1 >：女子。",
+    "tokens": []
+  },
+  "space_number_rules": [
+    "PF-FMT-SECTION"
+  ],
+  "group_unused": [
+    "<主体1> 已定义但正文未显式引用；群体简称或辅助视角可能合法。",
+    "<主体2> 已定义但正文未显式引用；群体简称或辅助视角可能合法。"
+  ],
+  "repeat_punctuation_preview": {
+    "findings": [
+      "PF-FMT-SECTION",
+      "PF-FMT-PUNCT",
+      "PF-NUM-UNUSED"
+    ],
+    "edits": []
+  },
+  "custom_rule_scope": [
+    {
+      "rule": "CUSTOM-wrong-scope",
+      "field": "自然指令"
+    }
+  ],
+  "decimal_policy": {
+    "time": {
+      "duration": null,
+      "verified": false,
+      "events": [],
+      "ranges": [
+        {
+          "start": 0.0,
+          "end": 1.23456,
+          "token": "0-1.23456秒",
+          "offset": 0,
+          "field": "自然指令"
+        }
+      ],
+      "policy": {
+        "decimals": 3,
+        "rounding": "floor",
+        "adjacent_endpoint_equal": "allowed"
+      }
+    },
+    "findings": [
+      "PF-FMT-SECTION",
+      "PF-TIME-OVER",
+      "PF-NUM-UNDEF"
+    ]
+  },
+  "input_description_independence": [
+    {
+      "rule": "PF-NUM-UNUSED",
+      "reason": "<图片2> 已定义但正文未显式引用；群体简称或辅助视角可能合法。"
+    }
+  ]
+}

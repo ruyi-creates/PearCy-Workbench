@@ -1,0 +1,22 @@
+[
+  {
+    "name": "quality-navigation-and-locked-input",
+    "result": {
+      "ok": true,
+      "value": {
+        "navigation": true,
+        "colorLocked": "true",
+        "runs": [
+          {
+            "text": "原文",
+            "color": "black"
+          },
+          {
+            "text": "新增",
+            "color": "green"
+          }
+        ]
+      }
+    }
+  }
+]

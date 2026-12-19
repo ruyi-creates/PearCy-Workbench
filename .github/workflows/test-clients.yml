@@ -1,0 +1,29 @@
+name: Test PearCy changes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: python -m pip install Pillow
+      - run: python -m unittest discover -s tests
+      - run: node --test tests/test_immersive_preview.mjs tests/test_mainflow.mjs tests/test_multiline_range.mjs tests/test_proofread_ui.mjs tests/test_qc_whitespace.cjs tests/test_selection.mjs tests/test_t2v_confirm.mjs tests/test_t2v_workmode.mjs tests/test_timestamp_rules.mjs tests/test_506_regressions.mjs
+      - run: node tests/test_qc_and_scrub_e2e.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: timeout 90 node tests/review_501.mjs
+      - run: timeout 90 node tests/mixed_reload.mjs

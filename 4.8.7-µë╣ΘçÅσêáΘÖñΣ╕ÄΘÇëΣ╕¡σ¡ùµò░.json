@@ -1,0 +1,17 @@
+[
+  {
+    "name": "selected-count-and-batch-trash",
+    "result": {
+      "ok": true,
+      "value": {
+        "selectedCharacters": 5,
+        "whitespaceExcluded": true,
+        "unicodeEmojiCountedOnce": true,
+        "countClears": true,
+        "batchDeleted": 2,
+        "movedToTrash": true,
+        "tasksRestored": true
+      }
+    }
+  }
+]

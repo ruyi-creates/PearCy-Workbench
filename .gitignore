@@ -1,0 +1,19 @@
+# Python & PyInstaller build outputs
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec.bak
+
+# OS & local artifacts
+.DS_Store
+*.log
+*.results
+tmp-diag.*
+
+# Packaged binaries (built cleanly in CI)
+*.exe
+*.app/
+*.dmg
+delivery/
+verification/

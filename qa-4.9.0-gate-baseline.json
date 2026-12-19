@@ -1,0 +1,10 @@
+[
+  {
+    "name": "base-01-clean-column-copy",
+    "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));const doc=document;await wait(2500);doc.getElementById('switch').click();await wait(1500);const tab=doc.querySelector('#review-tabs [data-doc=\"sections\"]');if(tab){tab.click();await wait(1500);}const card=doc.querySelector('.sec-card[data-sec=\"基调\"]');const copy=card&&card.querySelector('.sec-copy');if(!copy)return {pass:false,reason:'no copy button'};copy.click();await wait(1200);const layer=doc.getElementById('dialog-layer');const guarded=!!layer&&!layer.hidden;const toast=doc.getElementById('toast')?.textContent||'';return {guarded,toast,text:R2VRichText.read(doc.querySelector('.sec-input[data-sec=\"基调\"]')).text,pass:!guarded&&toast.length>0};"
+  },
+  {
+    "name": "base-02-media-and-archive-entrypoints",
+    "js": "const wait=ms=>new Promise(r=>setTimeout(r,ms));const doc=document;const assets=doc.getElementById('copy-assets');const targetCopy=doc.getElementById('copy-home');const archive=[...doc.querySelectorAll('button')].find(b=>b.textContent.trim().indexOf('采纳')>=0);const results=(doc.getElementById('save-results')||doc.querySelector('.save-results'));return {assetCopyExists:!!assets,assetCopyGuarded:!!(assets&&assets.__pfGuarded),homeCopyExists:!!targetCopy,archiveButton:archive?archive.textContent.trim():null,pass:!!assets&&!!targetCopy};"
+  }
+]

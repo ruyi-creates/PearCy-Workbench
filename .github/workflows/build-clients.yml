@@ -1,0 +1,178 @@
+name: Build PearCy clients
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pearcy-clients-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  integrity:
+    uses: ./.github/workflows/test-clients.yml
+  stage:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.stage.outputs.tag }}
+      revision: ${{ steps.stage.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Stage a private draft release
+        id: stage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          REVISION=$(git rev-parse HEAD)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            TAG="$GITHUB_REF_NAME"
+            git merge-base --is-ancestor "$REVISION" origin/main
+          elif [[ -n "$PR_NUMBER" ]]; then
+            TAG="candidate-pr-$PR_NUMBER"
+          else
+            TAG="candidate-dispatch"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+            gh release edit "$TAG" --target "$REVISION"
+          else
+            gh release create "$TAG" --target "$REVISION" --draft --title "PearCy $TAG" --notes-file CHANGELOG.md
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: stage
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: windows-x64
+            requirements: requirements-windows.txt
+            spec: PearCy-Windows-x64.spec
+          - runner: macos-15
+            platform: macos-arm64
+            requirements: requirements-mac.txt
+            spec: PearCy-macOS.spec
+          - runner: macos-15-intel
+            platform: macos-x86_64
+            requirements: requirements-mac.txt
+            spec: PearCy-macOS.spec
+    runs-on: ${{ matrix.runner }}
+    env:
+      BUILD_REVISION: ${{ needs.stage.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.stage.outputs.revision }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ${{ matrix.requirements }}
+      - name: Find source version
+        id: package
+        shell: bash
+        run: |
+          VERSION=$(python -c "from client_paths import VERSION; print(VERSION)")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$VERSION"; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "PEARCY_EXE_NAME=PearCy-v$VERSION-Windows-x64" >> "$GITHUB_ENV"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            echo "asset=dist/PearCy-v$VERSION-Windows-x64.zip" >> "$GITHUB_OUTPUT"
+          else
+            echo "asset=dist/PearCy-v$VERSION-${{ matrix.platform }}.zip" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: python -m pip install -r ${{ matrix.requirements }} PyInstaller==6.22.3
+      - run: python -m unittest tests.test_workspace_contract tests.test_r2v_http_integration tests.test_proofread tests.test_stability_493 tests.test_capture_494 tests.test_r2v_quality tests.test_integrity -v
+      - run: node --test tests/test_qc_whitespace.cjs tests/test_immersive_preview.mjs tests/test_timestamp_rules.mjs tests/test_506_regressions.mjs
+      - name: Embed checkout revision
+        run: python -c "from pathlib import Path; import json, os; Path('intake/build-revision.json').write_text(json.dumps(dict(revision=os.environ['BUILD_REVISION'])), encoding='utf-8')"
+      - run: pyinstaller --clean --noconfirm ${{ matrix.spec }}
+      - name: Start packaged client with isolated data
+        run: python tests/package_smoke.py
+      - name: Package Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -LiteralPath "dist/$env:PEARCY_EXE_NAME.exe" -DestinationPath "dist/$env:PEARCY_EXE_NAME.zip"
+      - name: Package Mac application
+        if: runner.os == 'macOS'
+        env:
+          ASSET: ${{ steps.package.outputs.asset }}
+        run: |
+          test "macos-$(uname -m)" = "${{ matrix.platform }}"
+          codesign --verify --deep --strict "dist/R2V PearCy.app"
+          ditto -c -k --keepParent "dist/R2V PearCy.app" "$ASSET"
+      - name: Upload validated package to staged release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.stage.outputs.tag }}
+          ASSET: ${{ steps.package.outputs.asset }}
+        run: |
+          set -euo pipefail
+          test -s "$ASSET"
+          for attempt in 1 2 3; do
+            gh release upload "$TAG" "$ASSET" --clobber && exit 0
+            sleep 5
+          done
+          exit 1
+
+  release:
+    needs: [stage, build, integrity]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.stage.outputs.revision }}
+      - name: Verify staged files and publish formal tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.stage.outputs.tag }}
+          REVISION: ${{ needs.stage.outputs.revision }}
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c "from client_paths import VERSION; print(VERSION)")
+          mkdir release-assets
+          gh release download "$TAG" --dir release-assets --pattern "PearCy-v$VERSION-*.zip"
+          for suffix in Windows-x64.zip macos-x86_64.zip macos-arm64.zip; do
+            unzip -tq "release-assets/PearCy-v$VERSION-$suffix"
+          done
+          BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/PearCy-v$VERSION"
+          {
+            echo "[Mac 苹果芯片版]($BASE-macos-arm64.zip) · [Mac Intel 版]($BASE-macos-x86_64.zip) · [Windows 版]($BASE-Windows-x64.zip)"
+            echo
+            sed '/^# PearCy 5.0.0/,$d' CHANGELOG.md
+            echo '<details><summary>构建与校验</summary>'
+            echo
+            echo '~~~'
+            echo "$REVISION"
+            (cd release-assets && sha256sum *.zip)
+            echo '~~~'
+            echo '</details>'
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            gh release edit "$TAG" --draft=false --latest
+          fi
