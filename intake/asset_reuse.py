@@ -13,33 +13,59 @@
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 STATE_FILENAME = '_r2v_batch_state.json'
 BATCH_PREFIX = 'R2V任务_'
+_SKIP_SUBDIRS = {
+    '附件', '视频分析', '日志', '__pycache__', '.git', 'node_modules',
+    'System Volume Information', '$RECYCLE.BIN',
+}
 
 
-_SKIP_SUBDIRS = {'附件', '视频分析', '日志', '__pycache__', '.git', 'node_modules'}
+def _safe_is_dir(path):
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path):
+    try:
+        return path.is_file()
+    except OSError:
+        return False
 
 
 def _discover_batch_dirs(root, max_depth=3):
     """查找下载根目录及其子文件夹（如项目分类目录）下的所有历史批次目录。
 
-    一旦某个目录自身包含 `_r2v_batch_state.json`，即登记为批次目录且不再向下递归其题目附件，
-    保证在成百上千题的素材目录下也能毫秒级返回。
+    - 对 `PermissionError` / `OSError`（如 Linux `/tmp/systemd-private-*`、Windows 系统目录）完全容错；
+    - 当 `root` 本身就是系统临时根目录（`/tmp`）时只匹配顶层 `R2V任务_*`，不递归扫描其他进程的临时目录；
+    - 一旦目录自身含 `_r2v_batch_state.json`，登记后不再向下扫描其题目附件。
     """
     found = []
     seen = set()
+    try:
+        sys_tmp = Path(tempfile.gettempdir()).resolve()
+        is_sys_tmp = root.resolve() == sys_tmp
+    except OSError:
+        is_sys_tmp = False
+    effective_depth = 1 if is_sys_tmp else max_depth
 
     def walk(current, depth):
-        if depth > max_depth:
+        if depth > effective_depth:
             return
         try:
             entries = list(current.iterdir())
         except OSError:
             return
         for entry in entries:
-            if not entry.is_dir() or entry.name.startswith('.') or entry.name in _SKIP_SUBDIRS:
+            name = entry.name
+            if name.startswith('.') or name in _SKIP_SUBDIRS or name.startswith('systemd-private-'):
+                continue
+            if not _safe_is_dir(entry):
                 continue
             try:
                 resolved = entry.resolve()
@@ -47,10 +73,12 @@ def _discover_batch_dirs(root, max_depth=3):
                 continue
             if resolved in seen:
                 continue
-            if (entry / STATE_FILENAME).is_file():
+            if is_sys_tmp and not name.startswith((BATCH_PREFIX, 'R2V导入_')):
+                continue
+            if _safe_is_file(entry / STATE_FILENAME):
                 seen.add(resolved)
                 found.append(entry)
-            elif depth < max_depth:
+            elif depth < effective_depth:
                 walk(entry, depth + 1)
 
     walk(root, 1)
@@ -73,9 +101,9 @@ def build_index(download_root, exclude_dir=None, extra_roots=None):
     batch_dirs = []
     seen_batches = set()
     for root in roots:
-        if not root.is_dir():
+        if not _safe_is_dir(root):
             continue
-        if (root / STATE_FILENAME).is_file():
+        if _safe_is_file(root / STATE_FILENAME):
             candidates = [root]
         else:
             candidates = _discover_batch_dirs(root)
@@ -94,7 +122,7 @@ def build_index(download_root, exclude_dir=None, extra_roots=None):
         except OSError:
             continue
         state_path = batch / STATE_FILENAME
-        if not state_path.is_file():
+        if not _safe_is_file(state_path):
             continue
         try:
             data = json.loads(state_path.read_text(encoding='utf-8'))
@@ -115,7 +143,7 @@ def build_index(download_root, exclude_dir=None, extra_roots=None):
                     src = (batch / rel).resolve()
                 except OSError:
                     continue
-                if not src.is_file():
+                if not _safe_is_file(src):
                     continue
                 index.setdefault(src.name, []).append((str(src), sha))
     return index

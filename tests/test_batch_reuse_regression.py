@@ -297,7 +297,13 @@ class BatchReuseRegressionTests(unittest.TestCase):
         })
         st.save()
 
-        idx = asset_reuse.build_index(outer)
+        locked = outer / 'unreadable_dir'
+        locked.mkdir(parents=True)
+        os.chmod(locked, 0)
+        try:
+            idx = asset_reuse.build_index(outer)
+        finally:
+            os.chmod(locked, 0o700)
         self.assertIn('nested.png', idx)
         self.assertEqual(idx['nested.png'][0][1], sha)
 
