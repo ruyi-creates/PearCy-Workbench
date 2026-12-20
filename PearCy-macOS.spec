@@ -1,14 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 from pathlib import Path
 
 source = Path(SPECPATH).resolve()
 version = next(line.split("'")[1] for line in (source / 'client_paths.py').read_text().splitlines()
                if line.startswith('VERSION = '))
 
+extra_binaries = []
+ffmpeg_dir = os.environ.get('PEARCY_FFMPEG_DIR', '').strip()
+if ffmpeg_dir and Path(ffmpeg_dir).is_dir():
+    for fname in ('ffmpeg', 'ffprobe'):
+        fpath = Path(ffmpeg_dir) / fname
+        if fpath.is_file():
+            extra_binaries.append((str(fpath), 'bin'))
+
 a = Analysis(
     [str(source / 'desktop.py')],
     pathex=[str(source)],
-    binaries=[],
+    binaries=extra_binaries,
     datas=[
         (str(source / 'intake/*.html'), 'intake'),
         (str(source / 'intake/*.js'), 'intake'),

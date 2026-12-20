@@ -114,6 +114,12 @@ class ClientApi:
         selected=self._window.create_file_dialog(webview.FileDialog.FOLDER,allow_multiple=False)
         return (selected[0] if isinstance(selected,(list,tuple)) else selected) if selected else None
 
+    def pick_zip_file(self):
+        import webview
+        if '--acceptance-plan' in sys.argv:webview.settings['REMOTE_DEBUGGING_PORT']=58190
+        selected=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=False,file_types=('扩展包 (*.zip)','所有文件 (*.*)'))
+        return (selected[0] if isinstance(selected,(list,tuple)) else selected) if selected else None
+
     def export_feedback(self):
         import webview
         if '--acceptance-plan' in sys.argv:webview.settings['REMOTE_DEBUGGING_PORT']=58190

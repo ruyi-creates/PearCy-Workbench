@@ -1050,7 +1050,7 @@ document.addEventListener('click',event=>{
   $('sections-restore-menu').hidden=true;
 });
 $('markc-reset').onclick=()=>resetToMarkC();
-$('copy-marks').onclick=()=>copyText('原始小数时间｜正文秒位｜类别｜备注\n'+task().marks.map(m=>m.at.toFixed(3)+(m.end!=null?'–'+m.end.toFixed(3):'')+'｜第'+Math.floor(m.at)+'秒｜'+(kindMeta[m.kind]||['旧标记'])[0]+'｜'+m.note).join('\n'));
+$('copy-marks').onclick=()=>copyText('原始小数时间｜正文秒位（≤0.5舍/>0.5进）｜类别｜备注\n'+task().marks.map(m=>m.at.toFixed(3)+(m.end!=null?'–'+m.end.toFixed(3):'')+'｜第'+(window.R2VProofread?.roundSecondHalfDown?window.R2VProofread.roundSecondHalfDown(m.at):((m.at-Math.floor(m.at))>0.5+1e-9?Math.ceil(m.at):Math.floor(m.at)))+'秒｜'+(kindMeta[m.kind]||['旧标记'])[0]+'｜'+m.note).join('\n'));
 function saveEdit(){const editor=$('review-doc').querySelector('textarea');if(editor)task().draft=editor.value;editing=false;renderDocs()}
 $('edit-doc').onclick=()=>{if(editing){saveEdit();return}docMode='draft';renderDocs();editing=true;$('edit-doc').textContent='完成编辑';$('field').disabled=true;const editor=document.createElement('textarea');editor.setAttribute('aria-label','核对稿编辑');editor.value=task().draft;editor.placeholder='在这里粘贴 GPT 产出…';editor.oninput=()=>{task().draft=editor.value;$('home-doc').textContent=editor.value;scheduleDraft()};$('review-doc').replaceChildren(editor);editor.focus()};
 $('field').onchange=()=>{if(!$('field').value)return;const n=$('review-doc').children[+$('field').value];if(n)$('review-doc').scrollTop=n.offsetTop-$('review-doc').offsetTop};
@@ -3026,10 +3026,234 @@ fine3fpsBtn.type='button';fine3fpsBtn.id='gen-fine-3fps';fine3fpsBtn.textContent
 fine3fpsBtn.onclick=async()=>{
  $('more').open=false;
  if(!current){note('请先选择题目');return;}
- try{const r=await api('video_analysis_fine_3fps',{task_id:current});note(r?.message||'已在后台生成 3fps 细查帧');}
+ try{const r=await api('video_analysis_fine_3fps',{task:current});note(r?.message||'已在后台生成 3fps 细查帧');}
  catch(e){note('触发 3fps 细查帧失败：'+e.message);}
 };
 document.querySelector('#more .menulist')?.append(fine3fpsBtn);
+
+/* v5.1.0：时间戳取整（<=0.5舍 / >0.5进）、红绿对比长图 PNG、规则速查、Whisper 扩展包离线转写 */
+function _pearRoundHalfDown(v){
+ const n=Number(v);if(!Number.isFinite(n)||n<=0)return 0;
+ const b=Math.floor(n);return (n-b)>0.5+1e-9?b+1:b;
+}
+function _pearDiffLines(orig,rev){
+ const a=String(orig||'').split('\n'),b=String(rev||'').split('\n');
+ const out=[],push=(type,text)=>{if(!text)return;const last=out[out.length-1];if(last&&last.type===type)last.text+=text;else out.push({type,text});};
+ const diffChars=(s1,s2)=>{
+  const x=[...s1],y=[...s2],n=x.length,m=y.length;
+  if(n*m>180000){push('delete',s1);push('insert',s2);return;}
+  const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=x[i]===y[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;
+  while(i<n&&j<m){if(x[i]===y[j]){push('equal',x[i]);i++;j++;}else if(dp[i+1][j]>=dp[i][j+1]){push('delete',x[i]);i++;}else{push('insert',y[j]);j++;}}
+  while(i<n)push('delete',x[i++]);while(j<m)push('insert',y[j++]);
+ };
+ const n=a.length,m=b.length,lt=[];
+ if(n*m<=250000){
+  const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;
+  while(i<n&&j<m){if(a[i]===b[j]){lt.push({type:'equal',text:a[i++]});j++;}else if(dp[i+1][j]>=dp[i][j+1])lt.push({type:'delete',text:a[i++]});else lt.push({type:'insert',text:b[j++]});}
+  while(i<n)lt.push({type:'delete',text:a[i++]});while(j<m)lt.push({type:'insert',text:b[j++]});
+ }else{for(let i=0;i<Math.max(n,m);i++){if(i<n&&i<m&&a[i]===b[i])lt.push({type:'equal',text:a[i]});else{if(i<n)lt.push({type:'delete',text:a[i]});if(i<m)lt.push({type:'insert',text:b[i]});}}}
+ for(let k=0;k<lt.length;k++){
+  if(lt[k].type==='delete'&&lt[k+1]?.type==='insert'){diffChars(lt[k].text,lt[k+1].text);push('equal','\n');k++;continue;}
+  push(lt[k].type,lt[k].text);if(k<lt.length-1)push(lt[k].type,'\n');
+ }
+ return out;
+}
+function _pearDrawRedGreenCanvas(tokens){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const W=1400,LH=30,PAD=36,font='20px "PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=font;const lines=[];let cur=[],wNow=0;
+ const flush=()=>{lines.push(cur);cur=[];wNow=0;};
+ for(const tok of tokens){
+  for(const ch of tok.text){
+   if(ch==='\n'){flush();continue;}
+   const cw=ctx.measureText(ch).width;
+   if(wNow+cw>W-PAD*2&&cur.length)flush();
+   const last=cur[cur.length-1];
+   if(last&&last.type===tok.type)last.text+=ch;else cur.push({type:tok.type,text:ch});
+   wNow+=cw;
+  }
+ }
+ if(cur.length||!lines.length)flush();
+ canvas.width=W;canvas.height=Math.max(240,PAD*2+42+lines.length*LH);
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#1f2933';ctx.font='bold 22px "PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText('PearCy 红绿对比图    红色删除线 = 原稿删去    绿色 = 改稿新增',PAD,PAD);
+ ctx.font=font;
+ lines.forEach((line,idx)=>{
+  let x=PAD;const y=PAD+42+(idx+1)*LH;
+  for(const p of line){
+   const pw=ctx.measureText(p.text).width;
+   ctx.fillStyle=p.type==='delete'?'#c62828':p.type==='insert'?'#1b7f4e':'#1f2933';
+   ctx.fillText(p.text,x,y);
+   if(p.type==='delete'){ctx.strokeStyle='#c62828';ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+pw,y-6);ctx.stroke();}
+   x+=pw;
+  }
+ });
+ return canvas;
+}
+const rgBtn=document.createElement('button');
+rgBtn.type='button';rgBtn.id='gen-redgreen-png';rgBtn.textContent='生成红绿对比图 (PNG)';
+rgBtn.onclick=()=>{
+ $('more').open=false;
+ const owner=task();if(!owner){note('请先选择题目');return;}
+ const orig=owner.existing_caption||owner.caption||owner.machine_annotation||owner.machine||'';
+ const qEl=$('quality-page');
+ const rev=(qEl&&!qEl.hidden?R2VRichText?.read?.(qEl)?.text:null)||owner.quality_document?.text||owner.draft||orig;
+ if(!orig.trim()&&!rev.trim()){note('当前没有可对比的原稿或改稿');return;}
+ const tokens=_pearDiffLines(orig,rev);
+ const canvas=_pearDrawRedGreenCanvas(tokens);
+ const filename='红绿图-'+(owner.row||owner.sample_id||owner.id||'当前题')+'.png';
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+ const preview=tokens.map(t=>t.type==='delete'?'<span style="color:#c62828;text-decoration:line-through">'+esc(t.text)+'</span>':t.type==='insert'?'<span style="color:#1b7f4e">'+esc(t.text)+'</span>':'<span>'+esc(t.text)+'</span>').join('');
+ showDialog(
+  '<h3 style="margin:0 0 8px;font-size:16px">生成红绿对比图</h3>'+
+  '<p style="margin:0 0 8px;font-size:13px;color:#52606d">红色删除线 = 原稿删去，绿色 = 改稿新增。文件名：'+esc(filename)+'</p>'+
+  '<div style="max-height:50vh;overflow:auto;white-space:pre-wrap;background:#fff;border:1px solid #e4e0d6;border-radius:8px;padding:10px;line-height:1.6;font-size:13px">'+preview+'</div>'+
+  '<p id="rg-saved-msg" style="margin:8px 0 0;font-size:12px;color:#1b7f4e"></p>'+
+  '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+
+  '<button type="button" class="btn" id="rg-save-task">存到本题目录</button>'+
+  '<button type="button" class="btn" id="rg-save-pick">选择文件夹保存</button>'+
+  '<button type="button" class="btn" id="rg-open-dir" hidden>打开目录</button>'+
+  '<button type="button" class="btn" id="rg-close-dlg">关闭</button></div>',
+  ()=>{
+   const msg=$('rg-saved-msg'),openBtn=$('rg-open-dir');
+   const doSave=async(folder)=>{
+    const res=await api('save_redgreen_png',{task:current,filename,image:canvas.toDataURL('image/png'),folder:folder||''});
+    const saved=JSON.parse(res.message||'{}');
+    if(msg)msg.textContent='已保存：'+(saved.path||filename);
+    note('红绿图已保存到 '+(saved.path||filename));
+    if(openBtn&&saved.folder){openBtn.hidden=false;openBtn.onclick=()=>api('open_redgreen_folder',{folder:saved.folder}).catch(e=>note(e.message));}
+   };
+   $('rg-save-task').onclick=()=>doSave('').catch(e=>note('保存失败：'+e.message));
+   $('rg-save-pick').onclick=async()=>{
+    try{
+     const folder=await window.pywebview?.api?.pick_directory?.();
+     if(!folder){note('已取消选择');return;}
+     await doSave(folder);
+    }catch(e){note('保存失败：'+e.message);}
+   };
+   $('rg-close-dlg').onclick=()=>{$('dialog-layer').hidden=true;};
+  }
+ );
+};
+document.querySelector('#more .menulist')?.append(rgBtn);
+
+const roundTsBtn=document.createElement('button');
+roundTsBtn.type='button';roundTsBtn.id='round-timestamps-btn';roundTsBtn.textContent='时间戳取整 (3.5→3 / 3.6→4)';
+roundTsBtn.onclick=()=>{
+ $('more').open=false;
+ const fields=window.R2VProofread?.collectFields?.()||{};
+ const edits=[];
+ const maskOf=txt=>{const m=new Array(txt.length).fill(false);for(const [o,c] of [['{','}'],['【','】'],['（','）']]){let s=-1;for(let i=0;i<txt.length;i++){if(txt[i]===o)s=i;else if(txt[i]===c&&s>=0){for(let j=s;j<=i;j++)m[j]=true;s=-1;}}}return m;};
+ const cpIdx=(s,u)=>[...s.slice(0,u)].length;
+ for(const [fld,raw] of Object.entries(fields)){
+  const src=String(raw||''),mask=maskOf(src);
+  const re=/第\s*(\d+\.\d+)\s*秒|(\d+\.\d+|\d+)\s*([-–—~～至])\s*(\d+\.\d+|\d+)\s*秒/g;
+  let m;
+  while((m=re.exec(src))){
+   if(mask[m.index]||!/\d\.\d/.test(m[0]))continue;
+   const to=m[1]?('第'+_pearRoundHalfDown(m[1])+'秒'):(_pearRoundHalfDown(m[2])+m[3]+_pearRoundHalfDown(m[4])+'秒');
+   edits.push({field:fld,start:cpIdx(src,m.index),end:cpIdx(src,m.index+m[0].length),to});
+  }
+ }
+ if(!edits.length){note('当前正文没有需要取整的小数时间戳');return;}
+ if(window.R2VProofread?.applyEdits){window.R2VProofread.applyEdits(edits);note('已按 ≤0.5舍 / >0.5进 修正 '+edits.length+' 处小数时间戳');}
+};
+document.querySelector('#more .menulist')?.append(roundTsBtn);
+
+const ruleDocBtn=document.createElement('button');
+ruleDocBtn.type='button';ruleDocBtn.id='quick-rule-docs';ruleDocBtn.textContent='规则速查 (2026-12-15)';
+ruleDocBtn.onclick=()=>{
+ $('more').open=false;
+ const rulesText=[
+  '【1. 标签规范】',
+  '- 视觉标签小写：实体/ip-相同、实体/ip-同类不同个（不要写大写 IP）。',
+  '- 多标签用全角｜连接，连字符两侧不加空格，末尾不加句号；参考关系标签仅写「是」或「否」。',
+  '',
+  '【2. 时间戳规范（≤0.5舍 / >0.5进）】',
+  '- 正文只写整数秒（第x秒 / 0-x秒），不写小数秒。',
+  '- 3.0~3.5 秒 → 第3秒；3.6~3.9 秒（小数部分 >0.5）→ 第4秒。',
+  '',
+  '【3. 字段字数上限】',
+  '- 输入描述：单图 ≤ 50 字（每图独立描述，不跨图借用）',
+  '- 场景：≤ 150 字  |  主体：≤ 300 字  |  总结：≤ 80 字（不含参考前置）',
+  '',
+  '【4. 2026-12-15 重点细则】',
+  '- 正文仅用逗号、句号、顿号（禁用分号；与引号“”，台词用{}，字幕用【】，背景音乐用（））。',
+  '- 禁用单独模糊色（深色/浅色/深浅相间），写具体色相（如深蓝色）；慎用 均为/微微/慢慢/缓缓。',
+  '- 实拍类视频「基调」不写：写实、写实风格、色彩真实自然、纪实、随手拍。',
+  '- 「主体」普通话或标准英语不概述语种，其他语种/方言需写明；注意固定站位与 ref 差异点。',
+  '- 「音色参考」不在总结字段体现，总结只写目标视频梗概；总结不写时间戳与运镜词。',
+  '',
+  '【5. 常用快捷键】',
+  '- ⌘/Ctrl+F：保色查找与局部替换  |  , / .：逐帧前后步进',
+  '- ← / →：前后 1 秒  |  1/2/3/4：打点（切镜/声音/运镜/因素）'
+ ].join('\n');
+ showDialog(
+  '<h3 style="margin:0 0 8px;font-size:16px">PearCy 规则速查（2026-12-15 口径）</h3>'+
+  '<pre style="white-space:pre-wrap;max-height:60vh;overflow:auto;background:#f7f5f0;padding:12px;border-radius:8px;font:13px/1.65 PingFang SC,Microsoft YaHei,sans-serif;margin:0">'+rulesText+'</pre>'+
+  '<div style="margin-top:12px"><button type="button" class="btn" id="quick-rule-close">关闭</button></div>',
+  ()=>{$('quick-rule-close').onclick=()=>{$('dialog-layer').hidden=true;};}
+ );
+};
+document.querySelector('#more .menulist')?.append(ruleDocBtn);
+
+const whisperBtn=document.createElement('button');
+whisperBtn.type='button';whisperBtn.id='whisper-transcribe-btn';whisperBtn.textContent='离线转写台词 (0 Token)';
+whisperBtn.onclick=async()=>{
+ $('more').open=false;
+ try{
+  const stRes=await api('whisper_status',{});
+  const st=JSON.parse(stRes.message||'{}');
+  if(st.installed){
+   if(!current){note('请先选择题目');return;}
+   const trRes=await api('whisper_transcribe',{task:current});
+   const tr=JSON.parse(trRes.message||'{}');
+   note(tr.message||'已在后台开始离线转写台词');
+   return;
+  }
+  const url=st.download_url||'https://github.com/ruyi-creates/PearCy-Workbench/releases/tag/whisper-pack-v1';
+  showDialog(
+   '<h3 style="margin:0 0 8px;font-size:16px">安装离线台词转写扩展包（Whisper）</h3>'+
+   '<p style="margin:0 0 8px;font-size:13px;color:#52606d;line-height:1.6">本功能使用本机离线模型转写台词并自动写入 <code>发给AI.txt</code>（全程 <b>0 Token</b>，安装一次后以后升级 PearCy 永久复用）。</p>'+
+   '<p style="margin:0 0 10px;font-size:12px;color:#64748b">第 1 步：前往 GitHub 下载对应系统的 <code>PearCy-Whisper-*.zip</code>；<br>第 2 步：点击下方「导入扩展包 (.zip)」，软件会自动解压安装。</p>'+
+   '<p id="whisper-install-msg" style="margin:0 0 8px;font-size:12px;color:#1b7f4e"></p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+   '<button type="button" class="btn" id="whisper-open-dl">去 GitHub 下载扩展包</button>'+
+   '<button type="button" class="btn" id="whisper-import-zip">导入扩展包 (.zip)</button>'+
+   '<button type="button" class="btn" id="whisper-close-dlg">关闭</button></div>',
+   ()=>{
+    $('whisper-open-dl').onclick=()=>window.open(url,'_blank');
+    $('whisper-import-zip').onclick=async()=>{
+     const msg=$('whisper-install-msg');
+     try{
+      const zpath=await window.pywebview?.api?.pick_zip_file?.();
+      if(!zpath){note('已取消选择');return;}
+      if(msg)msg.textContent='正在校验并安装扩展包，请稍候…';
+      const ir=await api('whisper_install_zip',{path:zpath});
+      const info=JSON.parse(ir.message||'{}');
+      if(msg)msg.textContent='安装成功（模型：'+(info.model_name||'已就绪')+'）！';
+      note('Whisper 扩展包安装成功！');
+      if(current){
+       const trRes=await api('whisper_transcribe',{task:current});
+       const tr=JSON.parse(trRes.message||'{}');
+       note(tr.message||'已开始离线转写当前题台词');
+      }
+     }catch(e){
+      if(msg){msg.style.color='#c62828';msg.textContent='安装失败：'+e.message;}
+      note('导入扩展包失败：'+e.message);
+     }
+    };
+    $('whisper-close-dlg').onclick=()=>{$('dialog-layer').hidden=true;};
+   }
+  );
+ }catch(e){note('离线转写初始化失败：'+e.message);}
+};
+document.querySelector('#more .menulist')?.append(whisperBtn);
 document.addEventListener('click',()=>setTimeout(syncReviewedBadges,60));
 setTimeout(syncReviewedBadges,200);
 window.addEventListener('keydown',e=>{
