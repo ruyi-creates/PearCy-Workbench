@@ -39,17 +39,12 @@
 - **外部静态脚本**：`review_caption.py` 已同步 `实体/IP` 大小写、场景/总结字数上限、`；“”`、模糊色与慎用词规则并通过 CLI 校验。
 - **macOS `WKWebView` 打包真机冒烟（`tests/package_smoke.py`）**：exit 0 PASS。
 
-### `v5.1.0` 本地回归与发布验证记录（2026-12-20）
-- **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-510-ut`）**：398/398 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动。
-  - 验证小写 `实体/ip` 放行与大写 `实体/IP` 拦截、`PF-TONE-REAL`、`PF-SUBJECT-LANG`、`PF-SUMMARY-SPEC`、高频错字与「的地」语病、`tests/test_whisper_addon.py`（未安装检测、Zip Slip 拦截、合法 zip 安装、离线转写并联动 `发给AI.txt`）。
+### `v5.1.1` 本地回归与发布验证记录（2026-12-21）
+- **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-511-ut`）**：402/402 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动（`REAL_DIR_UNCHANGED: True`）。
+  - 新增 `tests/test_batch_reuse_regression.py`（4 组）：验证子目录批次自动恢复后追加新题原位续写且不重下旧题、手动切换输出根目录时自动无损继承旧批次已落盘素材与质检文稿记录、`resume.reconnect` 同步 `out_entry`、以及 `asset_reuse.build_index` 子目录批次检索。
 - **Node 单元测试 + E2E**：10/10 套件 PASS + `test_qc_and_scrub_e2e.mjs` 4/4 PASS。
 - **Playwright 真机浏览器回归**：`tests/review_501.mjs` + `tests/mixed_reload.mjs` 全部 PASS。
-
-### `v5.0.9` 本地回归与真机冒烟记录（2026-12-19）
-- **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-509-ut`）**：397/397 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动。
-  - 新增 `tests/test_video_analysis.py`（4 组）：验证真实 `ffmpeg` 生成 `切镜时间.json` / `全片总览_1fps.jpg` / `音轨.wav`、文件指纹缓存命中不重复跑 `ffmpeg`、按需生成 `全片细查_3fps/`、联动写入 `发给AI.txt`、无音轨视频跳过音轨不报错、缺失 `ffmpeg` 与坏视频优雅降级不抛异常。
-- **Node 单元测试 + E2E**：10/10 套件 PASS + `test_qc_and_scrub_e2e.mjs` 4/4 PASS。
-- **macOS `WKWebView` 打包真机冒烟（`tests/package_smoke.py`）**：exit 0 PASS。
+- **公开库敏感信息扫描**：`ZERO_SENSITIVE_MATCHES` PASS。
 
 ### `v5.1.0` 本地回归与发布验证记录（2026-12-20）
 - **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-510-ut`）**：398/398 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动。

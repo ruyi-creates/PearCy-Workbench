@@ -47,6 +47,12 @@ def restore(tool):
     cache=Path(info.get('cache',str(data_dir()/'resume-batch')))
     state=BatchState.load(cache)
     if not state:return
+    original_raw=info.get('batch','')
+    if original_raw:
+        tool._resume_target_batch=str(original_raw)
+        if hasattr(tool,'_set_out_path'):
+            try:tool._set_out_path(str(Path(original_raw).parent))
+            except Exception:pass
     tool.current_batch_dir=str(cache);tool.state=state;tool.tasks=state.restore_tasks()
     tool._startup_notice='已从本机恢复稿件，正在检查原素材目录。'
     tool._rebuild_list()
@@ -74,6 +80,12 @@ def reconnect(tool,path):
         if destination.exists():shutil.copy2(destination,root/(p.name+'.before-resume'))
         tmp=root/(p.name+'.resume-tmp');shutil.copy2(p,tmp);os.replace(tmp,destination)
     tool.current_batch_dir=str(root);tool.state.output_root=str(root)
+    parent_dir=str(root.parent)
+    if hasattr(tool,'_set_out_path'):
+        try:tool._set_out_path(parent_dir)
+        except Exception:pass
+    if isinstance(getattr(tool,'config',None),dict):
+        tool.config['output_root']=parent_dir
     from .state import BatchState
     tool.state=BatchState.load(root);tool.tasks=tool.state.restore_tasks()
     tool._startup_notice='已恢复上次批次及素材目录。';tool._rebuild_list()

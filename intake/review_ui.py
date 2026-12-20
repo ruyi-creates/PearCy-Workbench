@@ -476,8 +476,11 @@ class ReviewMixin:
         self._review_stop_requested=False
         self._review_download_error=''
         self._review_download_notice=''
+        self._all_assets_already_ready=False
         self._start_intake(confirm_unbound=False)
         if not self._review_download_busy():
+            if getattr(self,'_all_assets_already_ready',False):
+                return '全部素材已在本地就绪，无需重复下载。'
             raise ValueError('抓取未启动，请检查下载目录或任务信息；已下载文件未改动。')
         return '已开始抓取，可继续切换任务和复制已下载素材。'
 

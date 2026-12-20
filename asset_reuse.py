@@ -19,21 +19,74 @@ STATE_FILENAME = '_r2v_batch_state.json'
 BATCH_PREFIX = 'R2V任务_'
 
 
-def build_index(download_root, exclude_dir=None):
+_SKIP_SUBDIRS = {'附件', '视频分析', '日志', '__pycache__', '.git', 'node_modules'}
+
+
+def _discover_batch_dirs(root, max_depth=3):
+    """查找下载根目录及其子文件夹（如项目分类目录）下的所有历史批次目录。
+
+    一旦某个目录自身包含 `_r2v_batch_state.json`，即登记为批次目录且不再向下递归其题目附件，
+    保证在成百上千题的素材目录下也能毫秒级返回。
+    """
+    found = []
+    seen = set()
+
+    def walk(current, depth):
+        if depth > max_depth:
+            return
+        try:
+            entries = list(current.iterdir())
+        except OSError:
+            return
+        for entry in entries:
+            if not entry.is_dir() or entry.name.startswith('.') or entry.name in _SKIP_SUBDIRS:
+                continue
+            try:
+                resolved = entry.resolve()
+            except OSError:
+                continue
+            if resolved in seen:
+                continue
+            if (entry / STATE_FILENAME).is_file():
+                seen.add(resolved)
+                found.append(entry)
+            elif depth < max_depth:
+                walk(entry, depth + 1)
+
+    walk(root, 1)
+    return found
+
+
+def build_index(download_root, exclude_dir=None, extra_roots=None):
     """扫描历史批次 state，返回 {文件名: [(绝对路径, sha256), ...]}。"""
     index = {}
-    root = Path(download_root)
-    if not root.is_dir():
-        return index
+    roots = []
+    if download_root:
+        roots.append(Path(download_root))
+    for extra in (extra_roots or ()):
+        if extra:
+            roots.append(Path(extra))
     try:
         excluded = Path(exclude_dir).resolve() if exclude_dir else None
     except OSError:
         excluded = None
-    try:
-        batch_dirs = [p for p in root.iterdir()
-                      if p.is_dir() and p.name.startswith(BATCH_PREFIX)]
-    except OSError:
-        return index
+    batch_dirs = []
+    seen_batches = set()
+    for root in roots:
+        if not root.is_dir():
+            continue
+        if (root / STATE_FILENAME).is_file():
+            candidates = [root]
+        else:
+            candidates = _discover_batch_dirs(root)
+        for cand in candidates:
+            try:
+                res = cand.resolve()
+            except OSError:
+                continue
+            if res not in seen_batches:
+                seen_batches.add(res)
+                batch_dirs.append(cand)
     for batch in batch_dirs:
         try:
             if excluded and batch.resolve() == excluded:

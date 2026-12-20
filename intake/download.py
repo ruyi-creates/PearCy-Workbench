@@ -249,6 +249,11 @@ class BatchDownloader:
                 self._emit({'type':'file_done','task_key':key,'role':asset['role'],'index':asset['index'],'status':ST_FAILED,'error':message})
                 return {'status':ST_FAILED,'error':message}
             dest=str(assigned)
+        elif record and record.get('imported_local') and record.get('relative_path'):
+            assigned=(Path(self.output_root)/record.get('relative_path','')).resolve()
+            root=Path(self.output_root).resolve()
+            if assigned!=root and assigned.is_relative_to(root) and assigned.is_file():
+                dest=str(assigned)
         # 复用：文件在、哈希与记录一致 -> 不重下。
         if (os.path.isfile(dest) and record and record.get('sha256')
                 and (task.get('project') != 't2v' or record.get('download_status') != ST_FAILED)):

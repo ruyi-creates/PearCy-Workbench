@@ -1206,6 +1206,69 @@ class App(InteractionMixin):
     def _tab_search_next(self, tb, q):
         self._tab_search(tb, q)
 
+    @staticmethod
+    def _is_resume_cache_dir(path):
+        if not path:
+            return False
+        try:
+            from pathlib import Path
+            p = Path(path).resolve()
+            dd = data_dir().resolve()
+            return p == (dd / 'resume-batch') or p.parent == (dd / 'resume-batches')
+        except OSError:
+            return False
+
+    def _carry_over_existing_batch(self, prev_state, prev_batch_dir, new_state, new_batch_dir):
+        """切换输出根目录新建批次时，无损继承旧批次已落盘素材记录与全部审稿元数据，绝不把旧题打回未下载。"""
+        import shutil
+        if not prev_state or not prev_batch_dir or not os.path.isdir(prev_batch_dir):
+            return
+        try:
+            for fname in os.listdir(prev_batch_dir):
+                if not (fname.startswith('_r2v') and fname.endswith('.json')) or fname == STATE_FILENAME:
+                    continue
+                src_meta = os.path.join(prev_batch_dir, fname)
+                dst_meta = os.path.join(new_batch_dir, fname)
+                if os.path.isfile(src_meta) and not os.path.exists(dst_meta):
+                    shutil.copy2(src_meta, dst_meta)
+        except OSError:
+            pass
+        for attr in ('_marker_root', '_view_path', '_draft_root', '_sections_root', '_section_runs_root'):
+            if hasattr(self, attr):
+                setattr(self, attr, None)
+        if self._is_resume_cache_dir(prev_batch_dir):
+            return
+        for task in self.tasks:
+            for asset in task.get('assets', ()):
+                old_rec = prev_state.get_asset_record(task, asset)
+                if not old_rec or old_rec.get('download_status') not in OK_STATUSES:
+                    continue
+                rel = old_rec.get('relative_path') or ''
+                candidates = []
+                if rel:
+                    candidates.append(os.path.join(prev_batch_dir, rel))
+                    candidates.append(os.path.join(prev_batch_dir, prev_state.task_dirname(task), rel))
+                candidates.append(os.path.join(
+                    prev_batch_dir, prev_state.task_dirname(task), '附件',
+                    prev_state.asset_safe_name(task, asset)))
+                src_file = next((p for p in candidates if os.path.isfile(p) and os.path.getsize(p) > 0), None)
+                if not src_file:
+                    continue
+                dst_attach = os.path.join(new_batch_dir, new_state.task_dirname(task), '附件')
+                dst_file = os.path.join(dst_attach, os.path.basename(src_file))
+                try:
+                    os.makedirs(dst_attach, exist_ok=True)
+                    if not os.path.isfile(dst_file):
+                        try:
+                            os.link(src_file, dst_file)
+                        except OSError:
+                            shutil.copy2(src_file, dst_file)
+                    migrated_rec = dict(old_rec)
+                    migrated_rec['relative_path'] = os.path.relpath(dst_file, new_batch_dir)
+                    new_state.update_asset_record(task, asset, migrated_rec)
+                except OSError:
+                    continue
+
     # -------------------------------------------------------------- 收取
     def _start_intake(self, confirm_unbound=True):
         if self.downloader and not self.worker_done:
@@ -1214,6 +1277,11 @@ class App(InteractionMixin):
         if not self.tasks:
             messagebox.showinfo('空任务', '请先粘贴并解析任务。')
             return
+        if self._is_resume_cache_dir(self.current_batch_dir):
+            target_batch = getattr(self, '_resume_target_batch', None)
+            if target_batch and os.path.isdir(target_batch):
+                from intake.resume import reconnect
+                reconnect(self, target_batch)
         out_root = self.out_entry.get().strip()
         if not out_root:
             self._choose_dir()
@@ -1232,17 +1300,35 @@ class App(InteractionMixin):
         except OSError as exc:
             messagebox.showerror('无法创建输出目录', str(exc))
             return
-        reuse = bool(self.state and self.current_batch_dir
-                     and os.path.dirname(os.path.abspath(self.current_batch_dir)) == os.path.abspath(out_root))
+        has_real_batch = bool(
+            self.state and self.current_batch_dir
+            and not self._is_resume_cache_dir(self.current_batch_dir)
+            and os.path.isdir(self.current_batch_dir)
+        )
+        reuse = False
+        if has_real_batch:
+            cur_real = os.path.realpath(self.current_batch_dir)
+            out_real = os.path.realpath(out_root)
+            explicit_out = getattr(self, '_explicit_out_root', None)
+            explicit_switch = bool(
+                explicit_out and explicit_out == out_real
+                and out_real not in (cur_real, os.path.dirname(cur_real))
+            )
+            reuse = not explicit_switch
+        prev_state = self.state
+        prev_batch_dir = self.current_batch_dir
         if reuse:
             batch_dir = self.current_batch_dir
             batch_id = self.state.batch_id
+            out_root = os.path.dirname(os.path.abspath(batch_dir))
+            self._set_out_path(out_root)
         else:
             batch_id = time.strftime('%Y%m%d_%H%M%S')
             batch_dir = os.path.join(out_root, 'R2V任务_%s' % batch_id)
             os.makedirs(batch_dir, exist_ok=True)
             self.state = BatchState(batch_dir, batch_id=batch_id,
                                     table_name=self.config.get('table_name', ''))
+        self._explicit_out_root = None
         self.current_batch_dir = batch_dir
         self.config['output_root'] = os.path.abspath(out_root)
         save_config(self.config)
@@ -1251,16 +1337,35 @@ class App(InteractionMixin):
                 self.state.register_task(task)
             else:
                 self.state.tasks[identity.task_key(task)] = task
+        if not reuse and prev_state is not None and prev_batch_dir:
+            self._carry_over_existing_batch(prev_state, prev_batch_dir, self.state, batch_dir)
         self.state.save()
+        if self.logger is not None:
+            try:
+                self.logger.close()
+            except Exception:
+                pass
         self.logger = export.BatchLogger(batch_dir, batch_id)
         for note in self.notes:
             self.logger.log('备注：%s' % note)
-        self.total_files = sum(len(t['assets']) for t in self.tasks)
+        active_tasks = [t for t in self.tasks if t.get('task_status', 'active') == 'active']
+        pending_tasks = pick_retry(self.state, active_tasks)
+        if not pending_tasks:
+            self._all_assets_already_ready = True
+            self.total_files = sum(len(t['assets']) for t in active_tasks)
+            self.done_files = self.total_files
+            self.progress.configure(maximum=max(1, self.total_files), value=self.done_files)
+            self.progress_label.configure(text='%d/%d' % (self.done_files, self.total_files))
+            self._rebuild_list()
+            self._set_status('全部素材已在本地就绪，无需重复下载。', COLOR['ready'])
+            return
+        self._all_assets_already_ready = False
+        self.total_files = sum(len(t['assets']) for t in pending_tasks)
         self.done_files = 0
         self.progress.configure(maximum=max(1, self.total_files), value=0)
         self.progress_label.configure(text='0/%d' % self.total_files)
         self._rebuild_list()
-        self._run_downloader(only_failed=False)
+        self._run_downloader(only_failed=False, tasks_override=pending_tasks)
 
     def _run_downloader(self, only_failed, tasks_override=None):
         if self.state is None:
@@ -1319,6 +1424,9 @@ class App(InteractionMixin):
                 self.state=BatchState.load(ev['path'])
                 if self.state:
                     self.current_batch_dir=ev['path'];self.tasks=self.state.restore_tasks()
+                    parent_dir=os.path.dirname(os.path.abspath(ev['path']))
+                    self._set_out_path(parent_dir)
+                    self.config['output_root']=parent_dir
                     self._startup_notice='已恢复上次批次。';self._rebuild_list()
                     from intake.resume import checkpoint
                     checkpoint(self)
@@ -1536,7 +1644,10 @@ class App(InteractionMixin):
         # Webview 版本从原生目录框拿到 path 后传入，避免在无 Tk root 的进程里弹框。
         path = path or filedialog.askdirectory(title='选择输出目录（建议固定一个）')
         if path:
+            if os.path.isfile(os.path.join(path, STATE_FILENAME)):
+                path = os.path.dirname(os.path.abspath(path))
             self._set_out_path(path)
+            self._explicit_out_root = os.path.realpath(path)
             self.config['output_root'] = path
             save_config(self.config)
             self._startup_notice = ''
