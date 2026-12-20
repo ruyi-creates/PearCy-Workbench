@@ -32,15 +32,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v1.7.4 https://github.com/ggml-org/whisper.cpp.git whisper_src
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git whisper_src
           mkdir -p addon_stage
           if [[ "$RUNNER_OS" == "Windows" ]]; then
-            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
+            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
             cmake --build whisper_build --config Release --target whisper-cli -j
             cp whisper_build/bin/Release/whisper-cli.exe addon_stage/whisper-cli.exe
             ./addon_stage/whisper-cli.exe --help >/dev/null
           else
-            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
+            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
             cmake --build whisper_build --config Release --target whisper-cli -j
             cp whisper_build/bin/whisper-cli addon_stage/whisper-cli
             chmod +x addon_stage/whisper-cli

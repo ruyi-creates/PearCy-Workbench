@@ -126,8 +126,9 @@ jobs:
               if os.name != 'nt':
                   dst.chmod(dst.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
               print('STAGED:', dst, dst.stat().st_size)
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as envf:
+              envf.write('PEARCY_FFMPEG_DIR=' + str(out) + '\n')
           "
-          echo "PEARCY_FFMPEG_DIR=$(pwd)/vendor_ffmpeg" >> "$GITHUB_ENV"
       - run: pyinstaller --clean --noconfirm ${{ matrix.spec }}
       - name: Start packaged client with isolated data
         run: python tests/package_smoke.py
