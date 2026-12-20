@@ -78,12 +78,12 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ inputs.tag || github.ref_name }}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "PearCy Whisper 离线台词扩展包 ($TAG)" \
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --latest=false --title "PearCy Whisper 离线台词扩展包 ($TAG)" \
               --notes "按需下载的离线语音转写扩展包（含静态编译 whisper-cli + ggml-base 多语种模型，全程本机 0 Token 运行）。在 PearCy 审核台「更多 → 离线转写台词」中一键导入对应系统的 .zip 即可永久复用。" || true
           fi
           for attempt in 1 2 3; do
-            gh release upload "$TAG" "$ASSET" --clobber && exit 0
+            gh release upload "$TAG" "$ASSET" --repo "$GITHUB_REPOSITORY" --clobber && exit 0
             sleep 5
           done
           exit 1
