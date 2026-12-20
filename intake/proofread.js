@@ -952,6 +952,13 @@
     return doc.getElementById('target-stage')?.querySelector('video,audio') || null;
   }
 
+  function roundSecondHalfDown(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const base = Math.floor(n);
+    return (n - base) > 0.5 + 1e-9 ? base + 1 : base;
+  }
+
   function insertCurrentTime() {
     const media = player();
     if (!media || !Number.isFinite(media.currentTime)) {
@@ -961,7 +968,7 @@
     const area = findAreas().find(node => doc.activeElement === node) ||
       doc.querySelector('.sec-input[data-sec="自然指令"]');
     if (!area) { root.note?.('请先点进正文'); return; }
-    root.R2VRichText?.insertText?.(area, '第' + media.currentTime.toFixed(3) + '秒');
+    root.R2VRichText?.insertText?.(area, '第' + roundSecondHalfDown(media.currentTime) + '秒');
   }
 
   function seekToSeconds(seconds) {
@@ -1219,7 +1226,7 @@
   root.R2VProofread = {
     refresh, render, schedule, bind, preflight, guardCopy, focusFinding,
     renumber, openRenumber, formatPreview, applyEdits, undoBatch,
-    addDefinitionMedia, insertCurrentTime, seekToSeconds, seekFromMark, seekCurrentInText,
+    addDefinitionMedia, insertCurrentTime, roundSecondHalfDown, seekToSeconds, seekFromMark, seekCurrentInText,
     resolveOffset, sectionLayout, collectFields,
     loadRules(data) { ruleSettings = data || {builtin: [], custom: [], disabled_builtin: []}; refresh({force: true}); },
     get findings() { return latest?.findings || []; },

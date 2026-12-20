@@ -242,6 +242,14 @@ def write_ai_handoff(task, batch_dir, state=None, quality_doc=None, contact_info
         fine = va.get('fine_3fps') or {}
         if fine.get('frames'):
             lines.append(f'- 3fps 细查帧：视频分析/全片细查_3fps/（共 {fine["frames"]} 帧）')
+    transcript_path = task_dir / '视频分析' / '音轨转写.txt'
+    if transcript_path.is_file():
+        try:
+            tr = transcript_path.read_text(encoding='utf-8').strip()
+            if tr:
+                lines += ['', '## 离线台词转写（视频分析/音轨转写.txt）', tr]
+        except OSError:
+            pass
 
     machine = (task.get('machine_annotation') or '').strip()
     if machine:

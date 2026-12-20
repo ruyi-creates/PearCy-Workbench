@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 
-VERSION = '5.0.9'
+VERSION = '5.1.0'
 build_revision = Path(__file__).resolve().parent / 'intake' / 'build-revision.json'
 if build_revision.is_file():
     import json

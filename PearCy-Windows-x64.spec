@@ -5,11 +5,18 @@ from pathlib import Path
 source = Path(SPECPATH).resolve()
 exe_name = os.environ.get('PEARCY_EXE_NAME', 'PearCy-v4.9.1-Windows-x64')
 
+extra_binaries = []
+ffmpeg_dir = os.environ.get('PEARCY_FFMPEG_DIR', '').strip()
+if ffmpeg_dir and Path(ffmpeg_dir).is_dir():
+    for fname in ('ffmpeg.exe', 'ffprobe.exe'):
+        fpath = Path(ffmpeg_dir) / fname
+        if fpath.is_file():
+            extra_binaries.append((str(fpath), 'bin'))
 
 a = Analysis(
     [str(source / 'desktop.py')],
     pathex=[str(source)],
-    binaries=[],
+    binaries=extra_binaries,
     datas=[(str(source / 'intake/*.html'), 'intake'), (str(source / 'intake/*.js'), 'intake'), (str(source / 'intake/*.css'), 'intake'), (str(source / 'intake/*.json'), 'intake'), (str(source / 'app.ico'), '.')],
     hiddenimports=['webview.platforms.winforms', 'webview.platforms.edgechromium', 'PIL.ImageTk'],
     hookspath=[],

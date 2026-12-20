@@ -55,7 +55,10 @@ BUILTIN_RULES = (
     ('PF-FMT-REFTAG', '参考关系标签写法不规范', 'format'),
     ('PF-WORD-COLOR', '单独使用深色/浅色等模糊颜色', 'review'),
     ('PF-WORD-WEAK', '使用慎用模糊副词或泛词', 'review'),
-    ('PF-TYPO-DUP', '明确错字或叠词', 'format'),
+    ('PF-TONE-REAL', '实拍基调含写实/纪实/随手拍等泛词', 'review'),
+    ('PF-SUBJECT-LANG', '主体含普通话/标准英语冗余语种说明', 'review'),
+    ('PF-SUMMARY-SPEC', '总结含音色参考或时间戳/运镜违规写法', 'review'),
+    ('PF-TYPO-DUP', '明确错字、叠词或的地语病', 'format'),
     ('PF-FMT-INVISIBLE', '存在不可见字符', 'review'),
     ('PF-FMT-LOOP', '长段文字循环重复', 'review'),
     ('PF-TIME-DUP', '时间戳重复', 'serious'),
@@ -74,7 +77,22 @@ _TAG_CATALOG_CACHE = None
 UNAMBIGUOUS_TYPOS = {
     '眼晴': '眼睛', '帽孑': '帽子', '袖孑': '袖子', '鞋孑': '鞋子',
     '胳搏': '胳膊', '篮色': '蓝色', '帐蓬': '帐篷', '账篷': '帐篷',
+    '水面倒影着': '水面倒映着', '水中倒影着': '水中倒映着', '地面倒影着': '地面倒映着',
+    '陆地版块': '陆地板块', '地壳版块': '地壳板块', '披头散法': '披头散发',
+    '震耳欲笼': '震耳欲聋', '目不转晴': '目不转睛', '川流不熄': '川流不息',
+    '一望无迹': '一望无际', '错落有至': '错落有致', '腾空而奇': '腾空而起',
+    '措手不急': '措手不及', '镜头缓慢推劲': '镜头缓慢推进', '镜头上遥': '镜头上摇',
+    '镜头下遥': '镜头下摇', '切换至下一桢': '切换至下一帧', '首桢画面': '首帧画面',
+    '尾桢画面': '尾帧画面', '画面中秧': '画面中央', '背景音月': '背景音乐',
+    '环境底燥': '环境底噪', '持续的底燥声': '持续的底噪声', '发出轰呜声': '发出轰鸣声',
+    '低沉的轰呜': '低沉的轰鸣', '轻微的呼息声': '轻微的呼吸声', '耀眼的光茫': '耀眼的光芒',
+    '闪烁的星茫': '闪烁的星芒', '轮廓清淅': '轮廓清晰', '模湖不清': '模糊不清',
+    '金壁辉煌': '金碧辉煌',
 }
+DE_DI_GRAMMAR_RE = re.compile(
+    r'(饶有兴趣|兴致勃勃|缓慢|快速|轻轻|慢慢|安静|大声|仔细|认真|高兴|愤怒|小心|默默|悄悄|急忙|连忙)的'
+    r'(向下|向上|向左|向右|往前|往后)?(看|走|跑|转|说|站|坐|推|拉|点头|摇头|停下|起身)'
+)
 DUP_WORDS_RE = re.compile(r'的的|有有|镜头镜头|着着|分解分解|脖颈处脖颈处')
 BARE_NUM_RE = re.compile(r'(?<![<＜a-zA-Z0-9])(主体|场景|画面元素)[ \t]*(\d+)(?![\d>＞])')
 COLON_SPACE_RE = re.compile(r'<\s*(?:图片|视频|音频|主体|场景)\s*\d+\s*>[ \t]*[：:][ \t]+')
@@ -89,7 +107,7 @@ CLOSED_HALF_PUNCT_RE = re.compile(r'(?:[}】）][,;:!?]|>[,;!?])(?=[\u4e00-\u9ff
 
 
 def _tag_key(value):
-    return re.sub(r'\s*-\s*', '-', str(value or '').strip()).replace('实体/ip', '实体/IP')
+    return re.sub(r'\s*-\s*', '-', str(value or '').strip()).replace('实体/IP', '实体/ip')
 
 
 def _load_tag_catalog():
@@ -564,14 +582,24 @@ def check_format(fields, findings, profile='t2v', strict_edit=False, scope='full
                 _finding(findings, 'PF-TYPO-DUP', name, match.start(), match.end(),
                          '明确叠写词「%s」。' % match.group(0), 'format',
                          '删除重复字词。', match.group(0))
+        for match in re.finditer(r'倒影出(?!现)', text):
+            if not base.in_spans(match.start(), spans):
+                _finding(findings, 'PF-TYPO-DUP', name, match.start(), match.end(),
+                         '疑似错字「倒影出」。', 'format', '改为「倒映出」。', '倒影出')
+        for match in DE_DI_GRAMMAR_RE.finditer(text):
+            if not base.in_spans(match.start(), spans):
+                fixed = match.group(0).replace('的', '地', 1)
+                _finding(findings, 'PF-TYPO-DUP', name, match.start(), match.end(),
+                         '修饰动作处疑似误用「的」：「%s」。' % match.group(0), 'review',
+                         '改为「%s」。' % fixed, match.group(0))
 
         # --- 标签目录精确校验（任务类型 / 视觉标签 / 听觉标签 / 参考关系标签） ---
         if name in ('任务类型', '视觉标签', '听觉标签') and text.strip() not in ('无', '无。', ''):
             catalog = _load_tag_catalog()
-            if re.search(r'\s[｜|]|[｜|]\s|\s-|-\s|(?<![｜])\|(?![｜])|丨|实体/ip|[。.]$', text.strip()):
+            if re.search(r'\s[｜|]|[｜|]\s|\s-|-\s|(?<![｜])\|(?![｜])|丨|实体/IP|[。.]$', text.strip()):
                 _finding(findings, 'PF-FMT-TAG', name, 0, min(len(text), 24),
-                         '标签写法不规范（需用全角｜分隔、连字符两侧无空格、实体/IP大写、末尾无句号）。',
-                         'format', '按规范调整分隔符、空格与实体/IP大小写。', text.strip()[:24])
+                         '标签写法不规范（需用全角｜分隔、连字符两侧无空格、实体/ip小写、末尾无句号）。',
+                         'format', '按规范调整分隔符、空格与实体/ip小写。', text.strip()[:24])
             if '物体参考' in text:
                 p = text.find('物体参考')
                 _finding(findings, 'PF-FMT-TAG', name, p, p + 4,
@@ -629,6 +657,33 @@ def check_format(fields, findings, profile='t2v', strict_edit=False, scope='full
                     _finding(findings, 'PF-WORD-WEAK', name, match.start(), match.end(),
                              '慎用泛词/弱副词「%s」，请核对是否可改为更具体的动作或状态描述。' % match.group(0),
                              'review', '优先写具体幅度、方向或速度。', match.group(0))
+
+        # --- 2026-12-15 细则：实拍基调、主体冗余语种、总结禁写音色参考/时间戳/运镜 ---
+        if name == '基调':
+            for match in re.finditer(r'写实风格|色彩真实自然|写实|纪实|随手拍', text):
+                if not base.in_spans(match.start(), spans):
+                    _finding(findings, 'PF-TONE-REAL', name, match.start(), match.end(),
+                             '基调出现「%s」（12-15 规范：实拍类视频不写写实/纪实，不用随手拍泛词）。' % match.group(0),
+                             'review', '若为实拍请删去，或改为具体体裁/画面质感。', match.group(0))
+        if name == '主体':
+            for match in re.finditer(r'普通话|标准的?英语|标准英文', text):
+                if not base.in_spans(match.start(), spans):
+                    _finding(findings, 'PF-SUBJECT-LANG', name, match.start(), match.end(),
+                             '主体出现「%s」（12-15 规范：普通话或标准英语无需在主体概述语种）。' % match.group(0),
+                             'review', '删去该语种说明（其他外语或方言仍需写明）。', match.group(0))
+        if name == '总结':
+            task_type_text = fields.get('任务类型') or ''
+            if '音色参考' in task_type_text:
+                for match in re.finditer(r'参考\s*<(?:音频|视频)\d+>(?:\s*/\s*<(?:音频|视频)\d+>)?\s*中的音色', text):
+                    if not base.in_spans(match.start(), spans):
+                        _finding(findings, 'PF-SUMMARY-SPEC', name, match.start(), match.end(),
+                                 '音色参考不在总结字段体现（12-15 规范：总结只写目标视频梗概）。',
+                                 'review', '删去音色参考前置，保留目标视频梗概。', match.group(0))
+            for match in re.finditer(r'第\s*\d+(?:\.\d+)?\s*秒|运镜|推镜|拉镜', text):
+                if not base.in_spans(match.start(), spans):
+                    _finding(findings, 'PF-SUMMARY-SPEC', name, match.start(), match.end(),
+                             '总结字段出现时间戳或运镜词「%s」，应仅概括核心内容。' % match.group(0),
+                             'review', '将时间戳和运镜描述移至自然指令。', match.group(0))
 
         # --- 输入描述：每张图片必须独立描述，禁止借用其他素材 ---
         if name == '输入描述':

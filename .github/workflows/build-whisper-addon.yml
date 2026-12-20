@@ -1,0 +1,89 @@
+name: Build PearCy Whisper Add-on Packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag name for Whisper add-on packs
+        default: whisper-pack-v1
+        required: true
+  push:
+    tags:
+      - 'whisper-pack-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-addon:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: Windows-x64
+          - runner: macos-15
+            platform: macOS-arm64
+          - runner: macos-15-intel
+            platform: macOS-x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Build static whisper-cli from ggml-org/whisper.cpp
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v1.7.4 https://github.com/ggml-org/whisper.cpp.git whisper_src
+          mkdir -p addon_stage
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
+            cmake --build whisper_build --config Release --target whisper-cli -j
+            cp whisper_build/bin/Release/whisper-cli.exe addon_stage/whisper-cli.exe
+            ./addon_stage/whisper-cli.exe --help >/dev/null
+          else
+            cmake -S whisper_src -B whisper_build -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_TESTS=OFF
+            cmake --build whisper_build --config Release --target whisper-cli -j
+            cp whisper_build/bin/whisper-cli addon_stage/whisper-cli
+            chmod +x addon_stage/whisper-cli
+            ./addon_stage/whisper-cli --help >/dev/null
+          fi
+      - name: Download ggml-base multilingual model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fSL --retry 3 -o addon_stage/ggml-base.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+          test -s addon_stage/ggml-base.bin
+          cat > addon_stage/README.txt <<'EOF'
+          PearCy 离线台词转写扩展包（Whisper base 多语种，0 Token）
+          安装方式：打开 PearCy 审核台 -> 点击右上角「更多」->「离线转写台词 (0 Token)」->「导入扩展包 (.zip)」选择本压缩包即可自动安装，以后 PearCy 升级永久复用。
+          EOF
+      - name: Package add-on zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET="PearCy-Whisper-${{ matrix.platform }}.zip"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            pwsh -NoProfile -Command "Compress-Archive -Path addon_stage/* -DestinationPath $ASSET -Force"
+          else
+            (cd addon_stage && zip -9 -r "../$ASSET" .)
+          fi
+          ls -lh "$ASSET"
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+        id: pkg
+      - name: Upload add-on zip to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ASSET: ${{ steps.pkg.outputs.asset }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag || github.ref_name }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "PearCy Whisper 离线台词扩展包 ($TAG)" \
+              --notes "按需下载的离线语音转写扩展包（含静态编译 whisper-cli + ggml-base 多语种模型，全程本机 0 Token 运行）。在 PearCy 审核台「更多 → 离线转写台词」中一键导入对应系统的 .zip 即可永久复用。" || true
+          fi
+          for attempt in 1 2 3; do
+            gh release upload "$TAG" "$ASSET" --clobber && exit 0
+            sleep 5
+          done
+          exit 1

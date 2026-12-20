@@ -474,18 +474,18 @@ class SkillV24RulesTests(unittest.TestCase):
         import tempfile
         from intake import ai_handoff
 
-        # 1. 实体/IP 大写合法、小写报错；场景 >150 / 总结 >80 / 违规标点；“” / 模糊色深色 / 慎用词均为 / 机标重合率
+        # 1. 实体/ip 小写合法、大写报错；场景 >150 / 总结 >80 / 违规标点；“” / 模糊色深色 / 慎用词均为 / 12-15细则 / 高频错字与的地语病 / 机标重合率
         fields = {
-            '任务类型': '多主体参考',
+            '任务类型': '音色参考',
             '参考关系标签': '是',
-            '视觉标签': '实体/IP-相同',
+            '视觉标签': '实体/ip-相同',
             '听觉标签': '无',
             '输入描述': '<图片1>：室内男子。',
             '基调': '写实柔和；画面清晰。',
             '场景': '<场景1>：' + '景' * 155,
-            '主体': '<主体1>：身穿深色外套，均为静态站立，微微点头。',
+            '主体': '<主体1>：普通话男子，身穿深色外套，环境底燥明显，缓慢的看向镜头，均为静态站立，微微点头。',
             '画面元素': '木桌“复古”台灯。',
-            '总结': '参考<图片1>，' + '事' * 85,
+            '总结': '参考<音频1>中的音色，第2秒镜头推镜，' + '事' * 85,
             '自然指令': '0-3秒，<主体1>站在<场景1>，字幕【深色；均为】说{微微；“好”}。',
         }
         diag = proofread.diagnose({
@@ -499,7 +499,7 @@ class SkillV24RulesTests(unittest.TestCase):
         rules = {f['rule_id'] for f in diag['findings']}
         self.assertFalse(
             any(f['rule_id'] == 'PF-FMT-TAG' and f.get('field') == '视觉标签' for f in diag['findings']),
-            '大写 实体/IP-相同 必须通过',
+            '小写 实体/ip-相同 必须通过',
         )
         self.assertIn('PF-LEN-SCENE', rules)
         self.assertIn('PF-LEN-SUMMARY', rules)
@@ -507,14 +507,18 @@ class SkillV24RulesTests(unittest.TestCase):
         self.assertIn('PF-FMT-PROSE-PUNCT', rules)
         self.assertIn('PF-WORD-COLOR', rules)
         self.assertIn('PF-WORD-WEAK', rules)
+        self.assertIn('PF-TONE-REAL', rules)
+        self.assertIn('PF-SUBJECT-LANG', rules)
+        self.assertIn('PF-SUMMARY-SPEC', rules)
+        self.assertIn('PF-TYPO-DUP', rules)
         self.assertGreaterEqual(diag['overlap_ratio'], 0.95)
 
-        # 小写 实体/ip 应被拦截
-        diag_lower = proofread.diagnose({
+        # 大写 实体/IP 应被拦截
+        diag_upper = proofread.diagnose({
             'task_id': 's9', 'project': 'r2v', 'scope': 'partial',
-            'fields': {'视觉标签': '实体/ip-相同'},
+            'fields': {'视觉标签': '实体/IP-相同'},
         })
-        self.assertTrue(any(f['rule_id'] == 'PF-FMT-TAG' for f in diag_lower['findings']))
+        self.assertTrue(any(f['rule_id'] == 'PF-FMT-TAG' for f in diag_upper['findings']))
 
         # 2. ai_handoff 生成 发给AI.txt 与 参考图总览.jpg（含重复图检测）
         with tempfile.TemporaryDirectory() as tmp:

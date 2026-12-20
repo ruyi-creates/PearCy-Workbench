@@ -39,18 +39,22 @@ class PreviewUnsupported(Exception):
 
 
 def _find_media_binary(name):
+    exe_name = name + '.exe' if sys.platform == 'win32' else name
+    bundled = []
+    meipass = getattr(sys, '_MEIPASS', None)
+    if meipass:
+        bundled.append(os.path.join(meipass, 'bin', exe_name))
+        bundled.append(os.path.join(meipass, exe_name))
+    exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+    bundled.append(os.path.join(exe_dir, 'bin', exe_name))
+    bundled.append(os.path.join(exe_dir, exe_name))
+    for path in bundled:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
     found = shutil.which(name)
     if found:
         return found
-    exe_name = name + '.exe' if sys.platform == 'win32' else name
     candidates = []
-    meipass = getattr(sys, '_MEIPASS', None)
-    if meipass:
-        candidates.append(os.path.join(meipass, exe_name))
-        candidates.append(os.path.join(meipass, 'bin', exe_name))
-    exe_dir = os.path.dirname(os.path.abspath(sys.executable))
-    candidates.append(os.path.join(exe_dir, exe_name))
-    candidates.append(os.path.join(exe_dir, 'bin', exe_name))
     if sys.platform == 'darwin':
         for d in ('/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin', os.path.expanduser('~/.local/bin')):
             candidates.append(os.path.join(d, exe_name))

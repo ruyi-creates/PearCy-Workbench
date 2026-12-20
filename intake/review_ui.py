@@ -782,8 +782,9 @@ class ReviewMixin:
                           'disabled_builtin','machine_text')}
                 if isinstance(payload.get('fields'),dict):
                     payload['fields']=proof_base.field_texts(payload['fields'])
-                if task and not payload.get('machine_text'):
-                    payload['machine_text']=task.get('machine_annotation') or ''
+                cur_task=next((t for t in getattr(self,'tasks',[]) if identity.task_key(t)==data.get('task')),None)
+                if cur_task and not payload.get('machine_text'):
+                    payload['machine_text']=cur_task.get('machine_annotation') or ''
                 result=proofread.diagnose(payload)
                 if action=='proofread_preflight':
                     result=proofread.preflight(result,data.get('field'),
@@ -833,7 +834,7 @@ class ReviewMixin:
             if action in ('proofread_check','proofread_preflight','proofread_renumber','proofread_format_preview','proofread_rules','rule_builtin_toggle'):
                 self._proofread_action(action,data,server,cid)
                 return
-            if action in ('start','stop','ingest','choose_dir','open_batch','refresh','import_task','exit_app','settings','task_reorder','write_tv2_archive','template_list','template_save','template_delete','template_rename','template_export','template_import','column_preview','ingest_template','recovery_pending','flush_saves','r2v_preview','r2v_refill','r2v_pack_export','r2v_pack_import','r2v_ingest','r2v_pick','t2v_columns','t2v_preview','rule_list','rule_save','rule_delete','rule_toggle','rule_toggle_batch','rule_export','rule_import','rule_defaults'):pass
+            if action in ('start','stop','ingest','choose_dir','open_batch','refresh','import_task','exit_app','settings','task_reorder','write_tv2_archive','template_list','template_save','template_delete','template_rename','template_export','template_import','column_preview','ingest_template','recovery_pending','flush_saves','r2v_preview','r2v_refill','r2v_pack_export','r2v_pack_import','r2v_ingest','r2v_pick','t2v_columns','t2v_preview','rule_list','rule_save','rule_delete','rule_toggle','rule_toggle_batch','rule_export','rule_import','rule_defaults','save_redgreen_png','open_redgreen_folder','whisper_status','whisper_install_zip'):pass
             elif action=='copy_text' and data.get('field')!='original':pass
             elif task is None:raise ValueError('原任务已不存在，请重新选择')
             if action=='swap_video_assets':
@@ -875,6 +876,50 @@ class ReviewMixin:
                     task, batch_dir, state=st, include_fine_3fps=True, on_done=_after_fine,
                 )
                 result_message='已在后台生成 3fps 细查帧（视频分析/全片细查_3fps/）' if started else '3fps 细查帧正在生成或当前题无本地目录'
+            elif action=='save_redgreen_png':
+                import base64, re as _re
+                folder=str(data.get('folder') or '').strip()
+                if not folder and task is not None:
+                    from . import ai_handoff
+                    td=ai_handoff._resolve_task_dir(task, getattr(self, 'current_batch_dir', None), getattr(self, 'state', None))
+                    folder=str(td) if td else ''
+                if not folder or not os.path.isdir(folder):
+                    raise ValueError('请先选择有效的保存文件夹')
+                raw_name=str(data.get('filename') or '红绿图.png')
+                safe_name=_re.sub(r'[\\/:*?"<>|\r\n]+', '_', raw_name).strip() or '红绿图.png'
+                if not safe_name.lower().endswith('.png'): safe_name+='.png'
+                img_data=str(data.get('image') or '')
+                if ',' in img_data: img_data=img_data.split(',', 1)[1]
+                raw_bytes=base64.b64decode(img_data)
+                if not raw_bytes.startswith(b'\x89PNG'):
+                    raise ValueError('图片数据格式异常')
+                out_path=os.path.join(folder, safe_name)
+                tmp_path=out_path+'.tmp'
+                with open(tmp_path, 'wb') as fh: fh.write(raw_bytes)
+                os.replace(tmp_path, out_path)
+                result_message=json.dumps({'path': out_path, 'folder': folder, 'filename': safe_name}, ensure_ascii=False)
+            elif action=='open_redgreen_folder':
+                folder=str(data.get('folder') or '').strip()
+                if not folder or not os.path.isdir(folder):
+                    raise ValueError('文件夹不存在')
+                if sys.platform=='darwin': subprocess.Popen(['open', folder])
+                elif os.name=='nt': os.startfile(folder)
+                else: subprocess.Popen(['xdg-open', folder])
+                result_message='已打开保存文件夹'
+            elif action=='whisper_status':
+                from . import whisper_addon
+                result_message=json.dumps(whisper_addon.find_whisper(), ensure_ascii=False)
+            elif action=='whisper_install_zip':
+                from . import whisper_addon
+                zpath=str(data.get('path') or '').strip()
+                info=whisper_addon.install_addon_zip(zpath)
+                result_message=json.dumps(info, ensure_ascii=False)
+            elif action=='whisper_transcribe':
+                from . import whisper_addon
+                res=whisper_addon.transcribe_task_async(
+                    task, getattr(self, 'current_batch_dir', None), getattr(self, 'state', None),
+                )
+                result_message=json.dumps(res, ensure_ascii=False)
             elif action=='copy_files':
                 ids=data.get('assets',[])
                 if not isinstance(ids,list) or not ids:raise ValueError('请先选择素材')
