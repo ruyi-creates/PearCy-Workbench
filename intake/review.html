@@ -796,9 +796,9 @@ body #home .handoff-source select{max-width:105px}
 body #home [hidden]{display:none!important}
 body:has(#review[hidden]) .pf-hover{display:none!important}
 </style>
-</head><body>
+</head><body class="native-client"><script>document.body.classList.add(document.documentElement.dataset.platform==='darwin'||(!document.documentElement.dataset.platform&&/Mac|iPhone|iPad/i.test(navigator.platform||navigator.userAgent))?'platform-mac':'platform-win');</script>
 <div class="window" id="window">
- <div class="titlebar"><div class="brand"><div class="logo"></div><h1>PearCy 工具台</h1><div class="ver">V__APP_VERSION__</div></div><div class="head-btns"><details class="topmenu" id="more"><summary class="btn">更多</summary><div class="menulist"><button data-action="settings">导入设置</button><button data-action="exit_app">退出客户端</button><button data-action="choose_dir">下载目录</button><button data-action="open_batch">打开已有批次</button><button data-action="refresh">重新检查素材</button><button data-action="import_task">导入任务包</button><button data-action="export_task">导出本题任务包</button><button data-action="original">查看原始指令</button></div></details><button class="btn dark" id="switch">进入审核台</button></div></div>
+ <div class="titlebar"><div class="brand"><div class="logo"><img src="app-icon.png" alt=""></div><h1>PearCy 工具台</h1><div class="ver">V__APP_VERSION__</div></div><div class="head-btns"><details class="topmenu" id="more"><summary class="btn">更多</summary><div class="menulist"><button data-action="settings">导入设置</button><button data-action="exit_app">退出客户端</button><button data-action="choose_dir">下载目录</button><button data-action="open_batch">打开已有批次</button><button data-action="refresh">重新检查素材</button><button data-action="import_task">导入任务包</button><button data-action="export_task">导出本题任务包</button><button data-action="original">查看原始指令</button></div></details><button class="btn dark" id="switch">进入审核台</button></div></div>
  
  <section class="body" id="home">
  <div class="col-left">
@@ -1736,6 +1736,7 @@ renderReview=function(...args){oldReview(...args);for(const [i,node] of [...$('r
  const reset=document.createElement('button');
  reset.type='button';reset.textContent='还原比例';
  toolbar.append(couple, reset);
+ window.__mountRefSyncBtn?.(toolbar);
  referencePanel.before(divider);
  viewers.before(toolbar);
  const mediaFor=stage=>stage.querySelector('img,video');

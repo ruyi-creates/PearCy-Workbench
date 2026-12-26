@@ -39,6 +39,11 @@
 - **外部静态脚本**：`review_caption.py` 已同步 `实体/IP` 大小写、场景/总结字数上限、`；“”`、模糊色与慎用词规则并通过 CLI 校验。
 - **macOS `WKWebView` 打包真机冒烟（`tests/package_smoke.py`）**：exit 0 PASS。
 
+### `v5.1.3` 本地回归与发布验证记录（2026-12-26）
+- **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-513-ut`）**：402/402 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动（`REAL_DIR_UNCHANGED: True`）。
+- **Node 单元测试 + E2E**：10/10 套件 PASS + `test_qc_and_scrub_e2e.mjs` 4/4 PASS。
+- **Playwright 真机浏览器回归**：`tests/review_501.mjs`（验证 `同步播放` 位于左上角 `.compare-tools`、不在右下角 `#reference-controls`、1:1 双向同秒拖动/跳秒/倍速/同播同停及四分辨率双屏几何对齐）+ `tests/mixed_reload.mjs` 全部 PASS。
+
 ### `v5.1.2` 本地回归与发布验证记录（2026-12-26）
 - **Python 全量单测（`R2V_CLIENT_DATA=/tmp/pearcy-512-ut`）**：402/402 PASS，`~/Library/Application Support/R2VPearCyClient` 未改动（`REAL_DIR_UNCHANGED: True`）。
   - 验证 `video_analysis._single_pass_cuts_and_overview` 单通道低优硬解同时准确检测 1.0s 切镜并生成 `全片总览_1fps.jpg`。

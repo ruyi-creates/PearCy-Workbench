@@ -2632,23 +2632,17 @@ body.native-client.review-mode .review-doc .document-navigation {
 #r2v-quality[data-opinion-only] #copy-side-opinion { display:none!important; }
 #r2v-quality .quality-footer {flex-wrap:wrap;gap:5px;}
 
-#reference-controls .ref-sync-btn,
-#reference-controls .ref-sync-align-btn {
-  padding: 3px 8px;
+#reference-controls .playback-quality {
+  max-width: 7.2em;
+  padding: 2px 5px;
   font-size: 11px;
-  font-weight: 600;
-  border-radius: 6px;
+}
+#reference-controls #ref-seek {
+  flex: 1 1 88px;
+  min-width: 68px;
+}
+#reference-controls .media-clock {
+  font-size: 11px;
   white-space: nowrap;
-  flex: 0 0 auto;
-}
-body.native-client #review #reference-controls .ref-sync-btn.on,
-#reference-controls .ref-sync-btn[aria-pressed="true"] {
-  background: #1764ba !important;
-  color: #fff !important;
-  border-color: #124f94 !important;
-}
-#reference-controls .ref-sync-align-btn {
-  color: #1764ba;
-  background: #eef5ff;
-  border: 1px solid #b8d2f0;
+  font-variant-numeric: tabular-nums;
 }

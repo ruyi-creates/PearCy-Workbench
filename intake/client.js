@@ -286,41 +286,64 @@ document.addEventListener('keydown',e=>{
 const mountOriginalMedia = mountMedia;
 const playbackDiagnostics = new WeakMap();
 let syncCompareEnabled = false;
-let syncOffsetSec = 0;
 let lastSyncSeekTs = -Infinity;
 let syncSeekTimer = 0;
+let pendingSyncPeer = null;
+let pendingSyncTime = 0;
+let pendingSyncAfter = null;
 
 function isSyncCompareActive() {
  return Boolean(syncCompareEnabled && page === 'review' && reference >= 0 &&
   !$('reference-viewer')?.hidden && referencePlayer());
 }
 
-function syncRefToTarget(targetTime, immediate = false) {
- const ref = referencePlayer();
- if (!ref || !Number.isFinite(ref.duration) || ref.duration <= 0) return;
- const desired = Math.max(0, Math.min(ref.duration, (Number(targetTime) || 0) + syncOffsetSec));
- const applyNow = () => {
+function syncPeerMedia(peer, desiredSec, immediate = false, afterApply = null) {
+ if (!peer || !Number.isFinite(peer.duration) || peer.duration <= 0) return;
+ const desired = Math.max(0, Math.min(peer.duration, Number(desiredSec) || 0));
+ const applyNow = (targetPeer, targetSec, cb) => {
   clearTimeout(syncSeekTimer);
   syncSeekTimer = 0;
+  pendingSyncPeer = null;
   lastSyncSeekTs = performance.now();
-  if (Math.abs((ref.currentTime || 0) - desired) > 0.008) {
-   try { ref.currentTime = desired; } catch (_) {}
+  if (Math.abs((targetPeer.currentTime || 0) - targetSec) > 0.008) {
+   try { targetPeer.currentTime = targetSec; } catch (_) {}
   }
-  syncReference();
+  cb?.();
  };
  if (immediate) {
-  applyNow();
+  applyNow(peer, desired, afterApply);
   return;
  }
+ pendingSyncPeer = peer;
+ pendingSyncTime = desired;
+ pendingSyncAfter = afterApply;
  const elapsed = performance.now() - lastSyncSeekTs;
- if (!ref.seeking && elapsed >= 40) {
-  applyNow();
+ if (!peer.seeking && elapsed >= 40) {
+  applyNow(peer, desired, afterApply);
  } else if (!syncSeekTimer) {
-  syncSeekTimer = setTimeout(() => {
+  const flushPending = () => {
    syncSeekTimer = 0;
-   if (isSyncCompareActive() && !ref.seeking) applyNow();
-  }, Math.max(16, 40 - elapsed));
+   if (!isSyncCompareActive() || !pendingSyncPeer) return;
+   if (pendingSyncPeer.seeking) {
+    pendingSyncPeer.addEventListener('seeked', flushPending, {once: true});
+    return;
+   }
+   applyNow(pendingSyncPeer, pendingSyncTime, pendingSyncAfter);
+  };
+  syncSeekTimer = setTimeout(flushPending, Math.max(16, 40 - elapsed));
  }
+}
+
+function syncRefToTarget(targetTime, immediate = false) {
+ syncPeerMedia(referencePlayer(), targetTime, immediate, syncReference);
+}
+
+function syncTargetToRef(refTime, immediate = false) {
+ syncPeerMedia(target(), refTime, immediate, () => {
+  const tgt = target();
+  if (tgt) task().at = tgt.currentTime || 0;
+  syncPlayer();
+ });
 }
 
 function attachPlaybackQuality(video, asset, isTarget) {
@@ -481,10 +504,10 @@ mountMedia = function(host, asset, isTarget = false) {
    if (Number.isFinite(latestRate) && latestRate > 0) player.playbackRate = latestRate;
    if (!isTarget && isSyncCompareActive()) {
     const tgt = target();
-    syncRefToTarget(tgt?.currentTime || 0, true);
-    if (tgt && !tgt.paused && !tgt.ended) {
-     const expected = (tgt.currentTime || 0) + syncOffsetSec;
-     if (expected >= -0.02 && expected < (player.duration || 0) - 0.03) player.play().catch(()=>{});
+    const expected = tgt?.currentTime || 0;
+    syncRefToTarget(expected, true);
+    if (tgt && !tgt.paused && !tgt.ended && expected < (player.duration || 0) - 0.03) {
+     player.play().catch(()=>{});
     }
    }
   });
@@ -494,8 +517,8 @@ mountMedia = function(host, asset, isTarget = false) {
     if ($('seek')?.dataset.scrubbing || $('fine-seek')?.dataset.scrubbing || $('ref-seek')?.dataset.scrubbing) return;
     const ref = referencePlayer();
     if (!ref || !Number.isFinite(ref.duration) || ref.duration <= 0) return;
-    const expected = (player.currentTime || 0) + syncOffsetSec;
-    if (expected >= ref.duration - 0.02 || expected < -0.02) {
+    const expected = player.currentTime || 0;
+    if (expected >= ref.duration - 0.02) {
      if (!ref.paused) ref.pause();
      return;
     }
@@ -555,12 +578,13 @@ function bindScrubber(rail, getMedia) {
  let generation = 0;
  // Coalesce pointer input and keep at most one decoder request in flight.
  const SCRUB_INTERVAL_MS = 33;
- function seekTo(media, at) {
+ function seekTo(media, at, immediate = false) {
   if (!media || media !== getMedia() || !Number.isFinite(media.duration)) return;
   const clamped = Math.max(0, Math.min(at, media.duration));
   media.currentTime = clamped;
-  if (isSyncCompareActive() && (rail.id === 'seek' || rail.id === 'fine-seek')) {
-   syncRefToTarget(clamped, false);
+  if (isSyncCompareActive()) {
+   if (rail.id === 'seek' || rail.id === 'fine-seek') syncRefToTarget(clamped, immediate);
+   else if (rail.id === 'ref-seek') syncTargetToRef(clamped, immediate);
   }
  }
  function sample(event) {
@@ -626,25 +650,20 @@ function bindScrubber(rail, getMedia) {
    const targetAt = Math.max(0, Math.min(at, media.duration));
    if (isSyncCompareActive()) {
     if (rail.id === 'seek' || rail.id === 'fine-seek') {
-     const ref = referencePlayer();
-     ref?.pause?.();
+     referencePlayer()?.pause?.();
      syncRefToTarget(targetAt, true);
     } else if (rail.id === 'ref-seek') {
-     const tgt = target();
-     if (tgt) {
-      syncOffsetSec = targetAt - (tgt.currentTime || 0);
-      window.R2VSyncCompare?.refreshUi?.();
-     }
+     target()?.pause?.();
+     syncTargetToRef(targetAt, true);
     }
    }
    const resumeIfNeeded = () => {
     if (completed !== generation || !wasPlaying || media !== getMedia() || !media.isConnected) return;
     media.play?.().catch?.(() => {});
-    if (isSyncCompareActive() && (rail.id === 'seek' || rail.id === 'fine-seek')) {
-     const ref = referencePlayer();
-     const expected = targetAt + syncOffsetSec;
-     if (ref && Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
-      ref.play?.().catch?.(() => {});
+    if (isSyncCompareActive()) {
+     const peer = rail.id === 'ref-seek' ? target() : referencePlayer();
+     if (peer && Number.isFinite(peer.duration) && targetAt < peer.duration - 0.03) {
+      peer.play?.().catch?.(() => {});
      }
     }
    };
@@ -696,7 +715,7 @@ function bindScrubber(rail, getMedia) {
  window.addEventListener('pointerup', event => finish(event, true));
  window.addEventListener('blur', () => finish());
  rail.oncontextmenu = event => { event.preventDefault(); finish(); };
- rail.oninput = () => { if (!drag) seekTo(getMedia(), Number(rail.value)); };
+ rail.oninput = () => { if (!drag) seekTo(getMedia(), Number(rail.value), true); };
  rail.onchange = null;
  rail.addEventListener('keydown', event => { if (event.key.startsWith('Arrow')) event.stopPropagation(); });
 }
@@ -1014,50 +1033,19 @@ const refClock=document.createElement('span');refClock.className='media-clock';$
 const refSyncBtn=document.createElement('button');
 refSyncBtn.type='button';
 refSyncBtn.id='ref-sync-toggle';
-refSyncBtn.className='ref-sync-btn';
-refSyncBtn.textContent='同步';
+refSyncBtn.textContent='同步播放';
+refSyncBtn.hidden=true;
 refSyncBtn.setAttribute('aria-pressed','false');
-refSyncBtn.title='开启后，参考视频/音频与目标视频同播同停、进度与倍速联动';
-const refAlignBtn=document.createElement('button');
-refAlignBtn.type='button';
-refAlignBtn.id='ref-sync-align';
-refAlignBtn.className='ref-sync-align-btn';
-refAlignBtn.hidden=true;
-refAlignBtn.textContent='0s 对齐';
-refAlignBtn.title='点击锁定当前两画面时间差（适合延长/局部参考）；双击恢复从 0 秒对齐';
-$('ref-play').after(refSyncBtn, refAlignBtn);
+refSyncBtn.title='开启后，参考素材与目标视频双向同秒同步：同播同停，拉动任意一边进度条两边一起跳';
+window.__mountRefSyncBtn = host => { if (host) host.append(refSyncBtn); };
+const existingCompareTools = document.querySelector('.compare-tools');
+if (existingCompareTools) existingCompareTools.append(refSyncBtn);
 
-function formatSyncOffset(sec) {
- if (!Number.isFinite(sec) || Math.abs(sec) < 0.015) return '0s 对齐';
- return (sec > 0 ? '+' : '') + sec.toFixed(1) + 's';
-}
 function refreshSyncCompareUi() {
  refSyncBtn.setAttribute('aria-pressed', String(syncCompareEnabled));
- refSyncBtn.classList.toggle('on', syncCompareEnabled);
- refSyncBtn.textContent = syncCompareEnabled ? '同步中' : '同步';
+ refSyncBtn.textContent = '同步播放';
  const timed = reference >= 0 && ['video', 'audio'].includes(task().assets[reference]?.role);
  refSyncBtn.hidden = !timed;
- refAlignBtn.hidden = !(timed && syncCompareEnabled);
- refAlignBtn.textContent = formatSyncOffset(syncOffsetSec);
-}
-function setSyncOffset(offsetSec, snapNow = false) {
- syncOffsetSec = Number.isFinite(offsetSec) ? Math.round(offsetSec * 1000) / 1000 : 0;
- refreshSyncCompareUi();
- if (snapNow && isSyncCompareActive()) {
-  syncRefToTarget(target()?.currentTime || 0, true);
- }
-}
-function alignSyncOffset() {
- const tgt = target(), ref = referencePlayer();
- if (!tgt || !ref) return;
- if (Math.abs(syncOffsetSec) >= 0.02) {
-  setSyncOffset(0, true);
-  note('已恢复从 0 秒起点同步对齐');
- } else {
-  const diff = (ref.currentTime || 0) - (tgt.currentTime || 0);
-  setSyncOffset(diff, false);
-  note(Math.abs(diff) < 0.02 ? '当前两画面已在同一秒位对齐' : '已锁定两画面时间差 ' + formatSyncOffset(diff));
- }
 }
 function setSyncCompare(enabled, quiet = false) {
  syncCompareEnabled = Boolean(enabled);
@@ -1066,9 +1054,9 @@ function setSyncCompare(enabled, quiet = false) {
   const tgt = target(), ref = referencePlayer();
   if (tgt && ref && !tgt.muted && !ref.muted && tgt.volume > 0 && ref.volume > 0) {
    ref.muted = true;
-   if (!quiet) note('已开启双屏同步播放（参考轨默认静音防串音，点参考音量可双轨同听）');
+   if (!quiet) note('已开启同步播放（参考轨默认静音，点参考音量可双轨同听）');
   } else if (!quiet) {
-   note('已开启双屏同步播放');
+   note('已开启同步播放');
   }
   const rate = Number($('speed')?.value || 1);
   if (ref && Number.isFinite(rate) && rate > 0) ref.playbackRate = rate;
@@ -1076,26 +1064,21 @@ function setSyncCompare(enabled, quiet = false) {
   tgt?._requestAutoProxy?.();
   ref?._requestAutoProxy?.();
   if (tgt && !tgt.paused && !tgt.ended && ref) {
-   const expected = (tgt.currentTime || 0) + syncOffsetSec;
-   if (Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
+   const expected = tgt.currentTime || 0;
+   if (Number.isFinite(ref.duration) && expected < ref.duration - 0.03) {
     ref.play().catch(()=>{});
    }
   }
  } else {
   referencePlayer()?.pause();
-  if (!quiet) note('已关闭双屏同步播放');
+  if (!quiet) note('已关闭同步播放');
  }
 }
 refSyncBtn.onclick = () => setSyncCompare(!syncCompareEnabled);
-refAlignBtn.onclick = () => alignSyncOffset();
-refAlignBtn.ondblclick = e => { e.preventDefault(); setSyncOffset(0, true); note('已恢复 0 秒起点对齐'); };
 window.R2VSyncCompare = {
  isEnabled: () => syncCompareEnabled,
  isActive: isSyncCompareActive,
  setEnabled: setSyncCompare,
- getOffset: () => syncOffsetSec,
- setOffset: setSyncOffset,
- alignNow: alignSyncOffset,
  refreshUi: refreshSyncCompareUi,
 };
 
@@ -1120,12 +1103,12 @@ togglePlay = async function() {
     v.playbackRate = rate;
     if (ref) ref.playbackRate = rate;
    }
-   const expected = (v.currentTime || 0) + syncOffsetSec;
+   const expected = v.currentTime || 0;
    if (ref && Number.isFinite(ref.duration) && ref.duration > 0) {
     try { ref.currentTime = Math.max(0, Math.min(ref.duration, expected)); } catch (_) {}
    }
    const jobs = [v.play()];
-   if (ref && Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
+   if (ref && Number.isFinite(ref.duration) && expected < ref.duration - 0.03) {
     jobs.push(ref.play().catch(()=>{}));
    }
    await Promise.all(jobs);

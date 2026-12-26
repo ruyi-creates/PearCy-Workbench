@@ -197,42 +197,41 @@ try{
  assert.equal(copied.afterBlur,'模拟修改甲');
  assert.deepEqual(copied.composition,['最终候选丙','最终候选丙']);
  assert.equal(copied.saved,'最终候选丙');
- // v5.1.2: Verify target + reference synchronized playback, speed, seek, and offset alignment.
+ // v5.1.3: Verify top-left compare-tools Sync Playback + pure bidirectional 1:1 sync.
  const syncResult = await page.evaluate(async () => {
-  const tgt = target(), ref = referencePlayer();
-  if (!tgt || !ref) return {ok: false, reason: 'missing players'};
+  const tgt = target(), ref = referencePlayer(), btn = $('ref-sync-toggle');
+  if (!tgt || !ref || !btn) return {ok: false, reason: 'missing players or button'};
+  const inCompareTools = Boolean(btn.closest('.compare-tools'));
+  const notInRefControls = !btn.closest('#reference-controls');
   tgt.pause(); ref.pause();
   tgt.muted = false; ref.muted = false;
-  tgt.currentTime = 0.5; ref.currentTime = 0.1;
-  $('ref-sync-toggle').click();
+  tgt.currentTime = 0.6; ref.currentTime = 0.1;
+  btn.click();
   const autoMutedRef = ref.muted && !tgt.muted;
-  const snappedOnEnable = Math.abs(ref.currentTime - 0.5) < 0.05;
+  const snappedOnEnable = Math.abs(ref.currentTime - 0.6) < 0.05;
   window.r2vSetPlaybackRate(1.5);
   const rateMatched = tgt.playbackRate === 1.5 && ref.playbackRate === 1.5;
   window.r2vSetPlaybackRate(1);
   seek(0.9);
   const seekMatched = Math.abs(tgt.currentTime - 0.9) < 0.05 && Math.abs(ref.currentTime - 0.9) < 0.05;
+  const refSeek = $('ref-seek');
+  refSeek.value = '0.35';
+  refSeek.dispatchEvent(new Event('input', {bubbles: true}));
+  const reverseSeekMatched = Math.abs(ref.currentTime - 0.35) < 0.05 && Math.abs(tgt.currentTime - 0.35) < 0.05;
   await togglePlay();
   const bothPlaying = !tgt.paused && !ref.paused;
-  await togglePlay();
+  await toggleRef();
   const bothPaused = tgt.paused && ref.paused;
-  ref.currentTime = 1.1; tgt.currentTime = 0.4;
-  $('ref-sync-align').click();
-  const offsetLocked = Math.abs(window.R2VSyncCompare.getOffset() - 0.7) < 0.05;
-  seek(0.2);
-  const offsetApplied = Math.abs(tgt.currentTime - 0.2) < 0.05 && Math.abs(ref.currentTime - 0.9) < 0.05;
-  $('ref-sync-align').click();
-  const offsetReset = Math.abs(window.R2VSyncCompare.getOffset()) < 0.02;
-  $('ref-sync-toggle').click();
+  btn.click();
   return {
-   ok: true, autoMutedRef, snappedOnEnable, rateMatched, seekMatched,
-   bothPlaying, bothPaused, offsetLocked, offsetApplied, offsetReset,
+   ok: true, inCompareTools, notInRefControls, autoMutedRef, snappedOnEnable,
+   rateMatched, seekMatched, reverseSeekMatched, bothPlaying, bothPaused,
    disabledCleanly: !window.R2VSyncCompare.isEnabled()
   };
  });
  assert.deepEqual(syncResult, {
-  ok: true, autoMutedRef: true, snappedOnEnable: true, rateMatched: true, seekMatched: true,
-  bothPlaying: true, bothPaused: true, offsetLocked: true, offsetApplied: true, offsetReset: true,
+  ok: true, inCompareTools: true, notInRefControls: true, autoMutedRef: true, snappedOnEnable: true,
+  rateMatched: true, seekMatched: true, reverseSeekMatched: true, bothPlaying: true, bothPaused: true,
   disabledCleanly: true
  });
  assert.deepEqual(errors,[]);
