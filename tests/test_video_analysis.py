@@ -80,6 +80,7 @@ class VideoAnalysisTests(unittest.TestCase):
             self.assertEqual(res['status'], 'ready')
             self.assertTrue(res['has_audio'])
             self.assertGreaterEqual(res['duration'], 1.5)
+            self.assertTrue(any(0.8 <= c <= 1.2 for c in (res.get('cuts') or [])), f"expected ~1.0s cut in {res.get('cuts')}")
             self.assertTrue((tdir / '视频分析' / '切镜时间.json').is_file())
             self.assertTrue((tdir / '视频分析' / '全片总览_1fps.jpg').is_file())
             self.assertTrue((tdir / '视频分析' / '音轨.wav').is_file())

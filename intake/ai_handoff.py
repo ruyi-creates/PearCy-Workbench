@@ -305,6 +305,9 @@ def refresh_task_handoff_async(task, batch_dir, state=None, quality_doc=None):
             contact = build_reference_contact_sheet(task, task_dir, state)
             write_ai_handoff(task, batch_dir, state, quality_doc=quality_doc, contact_info=contact)
             try:
+                import time as _time
+                # 切题瞬间优先让前台播放器秒开视频首帧，后台抽帧延后 1.2s 低优静默启动
+                _time.sleep(1.2)
                 from intake import video_analysis as _va
                 def _after_video(res):
                     if isinstance(res, dict) and res.get('status') == 'ready':

@@ -43,7 +43,14 @@ def _find_ffprobe():
     return _preview._find_media_binary('ffprobe')
 
 
-def _subprocess_kwargs(timeout=60):
+def _low_priority_preexec():
+    try:
+        os.nice(10)
+    except Exception:
+        pass
+
+
+def _subprocess_kwargs(timeout=60, low_priority=True):
     kwargs = {
         'stdout': subprocess.PIPE,
         'stderr': subprocess.PIPE,
@@ -51,8 +58,20 @@ def _subprocess_kwargs(timeout=60):
         'check': False,
     }
     if os.name == 'nt':
-        kwargs['creationflags'] = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        if low_priority:
+            flags |= getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0x00004000)
+        kwargs['creationflags'] = flags
+    elif low_priority and hasattr(os, 'nice'):
+        kwargs['preexec_fn'] = _low_priority_preexec
     return kwargs
+
+
+def _ffmpeg_decode_prefix(ffmpeg):
+    cmd = [ffmpeg, '-hide_banner', '-nostdin', '-threads', '2']
+    if os.uname().sysname == 'Darwin' if hasattr(os, 'uname') else False:
+        cmd += ['-hwaccel', 'auto']
+    return cmd
 
 
 def _parse_fps(rate_str):
@@ -134,10 +153,10 @@ def detect_scene_cuts(video_path, threshold=0.32, timeout=45):
     ffmpeg = _find_ffmpeg()
     if not ffmpeg or not video_path or not os.path.isfile(video_path):
         return []
-    cmd = [
-        ffmpeg, '-hide_banner', '-nostdin', '-i', str(video_path),
-        '-vf', "select='gt(scene,%.2f)',showinfo" % float(threshold),
-        '-f', 'null', '-',
+    cmd = _ffmpeg_decode_prefix(ffmpeg) + [
+        '-i', str(video_path),
+        '-vf', "scale='min(480,iw)':-2,select='gt(scene,%.2f)',showinfo" % float(threshold),
+        '-an', '-f', 'null', '-',
     ]
     try:
         proc = subprocess.run(cmd, **_subprocess_kwargs(timeout=timeout))
@@ -169,9 +188,9 @@ def build_overview_sheet(video_path, out_path, duration=0.0, max_frames=60, thum
     tmp_dir = tempfile.mkdtemp(prefix='pearcy_overview_')
     try:
         pattern = os.path.join(tmp_dir, 'f_%04d.jpg')
-        cmd = [
-            ffmpeg, '-hide_banner', '-nostdin', '-y', '-i', str(video_path),
-            '-vf', 'fps=%s,scale=%d:-2' % (fps_expr, int(thumb_w)),
+        cmd = _ffmpeg_decode_prefix(ffmpeg) + [
+            '-y', '-i', str(video_path),
+            '-an', '-vf', 'fps=%s,scale=%d:-2' % (fps_expr, int(thumb_w)),
             '-frames:v', str(int(max_frames)),
             '-q:v', '4', pattern,
         ]
@@ -224,6 +243,94 @@ def build_overview_sheet(video_path, out_path, duration=0.0, max_frames=60, thum
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+def _compose_overview_sheet_from_frames(frame_files, out_path, step, cols=5):
+    if not frame_files or Image is None:
+        return None
+    with Image.open(frame_files[0]) as first:
+        tile_w, tile_h = first.size
+    tile_w = max(64, tile_w)
+    tile_h = max(48, tile_h)
+    pad = 8
+    label_h = 22
+    actual_cols = min(cols, len(frame_files))
+    rows = math.ceil(len(frame_files) / float(actual_cols))
+    canvas_w = pad + actual_cols * (tile_w + pad)
+    canvas_h = pad + rows * (tile_h + label_h + pad)
+    canvas = Image.new('RGB', (canvas_w, canvas_h), (245, 244, 240))
+    draw = ImageDraw.Draw(canvas)
+
+    for idx, fpath in enumerate(frame_files):
+        r, c = divmod(idx, actual_cols)
+        x = pad + c * (tile_w + pad)
+        y = pad + r * (tile_h + label_h + pad)
+        try:
+            with Image.open(fpath) as im:
+                frame = im.convert('RGB')
+                if frame.size != (tile_w, tile_h):
+                    frame = frame.resize((tile_w, tile_h), Image.Resampling.LANCZOS)
+                canvas.paste(frame, (x, y))
+        except Exception:
+            continue
+        sec = idx * step
+        stamp = '%s (%.1fs)' % (_fmt_sec(sec), sec) if step != 1.0 else ('%s (%ds)' % (_fmt_sec(sec), idx))
+        draw.rectangle([x, y + tile_h, x + tile_w, y + tile_h + label_h], fill=(32, 34, 42))
+        draw.text((x + 6, y + tile_h + 4), stamp, fill=(245, 244, 240))
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = out_path.with_suffix('.tmp.jpg')
+    canvas.save(tmp_out, format='JPEG', quality=84, optimize=True)
+    os.replace(tmp_out, out_path)
+    return {'path': str(out_path), 'frames': len(frame_files), 'step_sec': step}
+
+
+def _single_pass_cuts_and_overview(video_path, out_path, duration=0.0, threshold=0.32, max_frames=60, thumb_w=320, cols=5, timeout=75):
+    """一次解码同时产出自动切镜秒数与 1fps 全片总览拼图，大幅降低 4K 视频后台 CPU 抢占。"""
+    ffmpeg = _find_ffmpeg()
+    if not ffmpeg or Image is None or not video_path or not os.path.isfile(video_path):
+        return None
+    dur = max(0.0, float(duration or 0.0))
+    step = 1.0 if dur <= max_frames or dur <= 0 else round(dur / float(max_frames), 2)
+    fps_expr = '1' if step <= 1.0 else ('1/%.2f' % step)
+    tmp_dir = tempfile.mkdtemp(prefix='pearcy_singlepass_')
+    try:
+        pattern = os.path.join(tmp_dir, 'f_%04d.jpg')
+        fc = (
+            "[0:v]scale='min(480,iw)':-2,split=2[sc][ov];"
+            "[sc]select='gt(scene,%.2f)',showinfo[sc_out];"
+            "[ov]fps=%s,scale=%d:-2[ov_out]"
+        ) % (float(threshold), fps_expr, int(thumb_w))
+        cmd = _ffmpeg_decode_prefix(ffmpeg) + [
+            '-y', '-i', str(video_path),
+            '-filter_complex', fc,
+            '-map', '[sc_out]', '-an', '-f', 'null', '-',
+            '-map', '[ov_out]', '-an', '-frames:v', str(int(max_frames)), '-q:v', '4', pattern,
+        ]
+        proc = subprocess.run(cmd, **_subprocess_kwargs(timeout=timeout))
+        if proc.returncode != 0:
+            return None
+        stderr = (proc.stderr or b'').decode('utf-8', errors='replace')
+        cuts = []
+        for match in _PTS_RE.finditer(stderr):
+            try:
+                t = round(float(match.group(1)), 2)
+            except ValueError:
+                continue
+            if t <= 0.1:
+                continue
+            if not cuts or (t - cuts[-1]) >= 0.35:
+                cuts.append(t)
+        frame_files = sorted(Path(tmp_dir).glob('f_*.jpg'))
+        overview = _compose_overview_sheet_from_frames(frame_files, out_path, step, cols=cols)
+        if not overview:
+            return None
+        return cuts, overview
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def extract_audio_wav(video_path, out_path, timeout=45):
     """提取 16kHz 单声道 WAV 音轨（原子落盘）。"""
     ffmpeg = _find_ffmpeg()
@@ -264,9 +371,9 @@ def extract_fine_frames_3fps(video_path, out_dir, duration=0.0, max_frames=240, 
     tmp_dir = tempfile.mkdtemp(prefix='pearcy_fine3fps_')
     try:
         pattern = os.path.join(tmp_dir, 'raw_%04d.jpg')
-        cmd = [
-            ffmpeg, '-hide_banner', '-nostdin', '-y', '-i', str(video_path),
-            '-vf', 'fps=%.2f,scale=%d:-2' % (fps, int(thumb_w)),
+        cmd = _ffmpeg_decode_prefix(ffmpeg) + [
+            '-y', '-i', str(video_path),
+            '-an', '-vf', 'fps=%.2f,scale=%d:-2' % (fps, int(thumb_w)),
             '-frames:v', str(int(max_frames)),
             '-q:v', '4', pattern,
         ]
@@ -375,8 +482,12 @@ def analyze_task_video(task, task_dir, state=None, include_fine_3fps=False, forc
             _atomic_write_json(cuts_path, result)
             return result
 
-        cuts = detect_scene_cuts(video_path)
-        overview = build_overview_sheet(video_path, overview_path, duration=info['duration'])
+        combined = _single_pass_cuts_and_overview(video_path, overview_path, duration=info['duration'])
+        if combined is not None:
+            cuts, overview = combined
+        else:
+            cuts = detect_scene_cuts(video_path)
+            overview = build_overview_sheet(video_path, overview_path, duration=info['duration'])
         audio_out = extract_audio_wav(video_path, audio_path) if info.get('has_audio') else None
         fine_res = None
         if include_fine_3fps:

@@ -110,8 +110,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --no-cache-dir static-ffmpeg
-          python -c "
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            mkdir -p vendor_npm_ff
+            (cd vendor_npm_ff && npm init -y >/dev/null && npm install --no-save ffmpeg-static @derhuerst/ffprobe-static)
+            python -c "
+          import json, os, platform, shutil, stat, subprocess
+          from pathlib import Path
+          out = Path('vendor_ffmpeg').resolve()
+          out.mkdir(parents=True, exist_ok=True)
+          ff_src = subprocess.check_output(['node', '-e', 'process.stdout.write(require(\"./vendor_npm_ff/node_modules/ffmpeg-static\"))'], text=True).strip()
+          fp_src = subprocess.check_output(['node', '-e', 'const m=require(\"./vendor_npm_ff/node_modules/@derhuerst/ffprobe-static\");process.stdout.write(typeof m===\"string\"?m:m.path)'], text=True).strip()
+          expected_arch = 'arm64' if platform.machine() == 'arm64' else 'x86_64'
+          for name, src in (('ffmpeg', ff_src), ('ffprobe', fp_src)):
+              assert src and Path(src).is_file(), f'missing {name}: {src}'
+              dst = out / name
+              shutil.copy2(src, dst)
+              dst.chmod(dst.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+              file_info = subprocess.check_output(['file', str(dst)], text=True)
+              print('MAC_STATIC_BIN:', name, dst.stat().st_size, file_info.strip())
+              assert expected_arch in file_info, f'{name} arch mismatch! expected {expected_arch}, got: {file_info}'
+              subprocess.run([str(dst), '-version'], check=True, stdout=subprocess.DEVNULL)
+          shutil.rmtree('vendor_npm_ff', ignore_errors=True)
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as envf:
+              envf.write('PEARCY_FFMPEG_DIR=' + str(out) + '\n')
+          "
+          else
+            python -m pip install --no-cache-dir static-ffmpeg
+            python -c "
           import os, shutil, stat
           from pathlib import Path
           import static_ffmpeg
@@ -129,6 +154,7 @@ jobs:
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as envf:
               envf.write('PEARCY_FFMPEG_DIR=' + str(out) + '\n')
           "
+          fi
       - run: pyinstaller --clean --noconfirm ${{ matrix.spec }}
       - name: Start packaged client with isolated data
         run: python tests/package_smoke.py

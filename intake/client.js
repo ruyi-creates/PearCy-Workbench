@@ -285,12 +285,51 @@ document.addEventListener('keydown',e=>{
 
 const mountOriginalMedia = mountMedia;
 const playbackDiagnostics = new WeakMap();
+let syncCompareEnabled = false;
+let syncOffsetSec = 0;
+let lastSyncSeekTs = -Infinity;
+let syncSeekTimer = 0;
+
+function isSyncCompareActive() {
+ return Boolean(syncCompareEnabled && page === 'review' && reference >= 0 &&
+  !$('reference-viewer')?.hidden && referencePlayer());
+}
+
+function syncRefToTarget(targetTime, immediate = false) {
+ const ref = referencePlayer();
+ if (!ref || !Number.isFinite(ref.duration) || ref.duration <= 0) return;
+ const desired = Math.max(0, Math.min(ref.duration, (Number(targetTime) || 0) + syncOffsetSec));
+ const applyNow = () => {
+  clearTimeout(syncSeekTimer);
+  syncSeekTimer = 0;
+  lastSyncSeekTs = performance.now();
+  if (Math.abs((ref.currentTime || 0) - desired) > 0.008) {
+   try { ref.currentTime = desired; } catch (_) {}
+  }
+  syncReference();
+ };
+ if (immediate) {
+  applyNow();
+  return;
+ }
+ const elapsed = performance.now() - lastSyncSeekTs;
+ if (!ref.seeking && elapsed >= 40) {
+  applyNow();
+ } else if (!syncSeekTimer) {
+  syncSeekTimer = setTimeout(() => {
+   syncSeekTimer = 0;
+   if (isSyncCompareActive() && !ref.seeking) applyNow();
+  }, Math.max(16, 40 - elapsed));
+ }
+}
 
 function attachPlaybackQuality(video, asset, isTarget) {
  const control = $(isTarget ? 'target-quality' : 'reference-quality');
  let request = 0;
  let sourceMode = 'original';
  let choice = 'original';
+ let userForcedChoice = false;
+ let autoUpgraded = false;
  let triedCompatibility = false;
  const connected = () => video.isConnected;
  const status = text => {
@@ -301,6 +340,23 @@ function attachPlaybackQuality(video, asset, isTarget) {
   control.options[1].textContent = choice === '720' ? text : '720P 流畅';
  };
  const select = mode => { choice = mode; control.value = mode; };
+ const shouldAutoUse720Proxy = mediaInfo => {
+  if (userForcedChoice || autoUpgraded || !mediaInfo) return false;
+  const w = Number(mediaInfo.width || 0), h = Number(mediaInfo.height || 0);
+  if (!w || !h) return false;
+  const hi = Math.max(w, h), lo = Math.min(w, h);
+  if (hi > 1920 || lo > 1088) return true;
+  if (isSyncCompareActive() && (hi > 1280 || lo > 720)) return true;
+  return false;
+ };
+ video._requestAutoProxy = () => {
+  const mediaInfo = playbackDiagnostics.get(video)?.media;
+  if (!userForcedChoice && choice === 'original' && sourceMode === 'original' && shouldAutoUse720Proxy(mediaInfo)) {
+   autoUpgraded = true;
+   select('720');
+   prepare('720');
+  }
+ };
 
  function changeSource(url, mode, label, token) {
   if (!connected() || token !== request) return;
@@ -379,7 +435,13 @@ function attachPlaybackQuality(video, asset, isTarget) {
     return;
    }
    if (state === 'original') {
+    const mediaInfo = playbackDiagnostics.get(video)?.media;
     changeSource(asset.url, 'original', mode === '720' ? '720P · 播放原片' : '原画', token);
+    if (mode === 'original' && shouldAutoUse720Proxy(mediaInfo)) {
+     autoUpgraded = true;
+     select('720');
+     prepare('720');
+    }
     return;
    }
    if (state !== 'pending' || Date.now() > deadline) {
@@ -396,7 +458,7 @@ function attachPlaybackQuality(video, asset, isTarget) {
  control.disabled = !asset.fileId;
  select('original');
  status('原画');
- control.onchange = () => { select(control.value); prepare(choice); };
+ control.onchange = () => { userForcedChoice = true; select(control.value); prepare(choice); };
  if (!asset.fileId) return;
  video.addEventListener('error', () => {
   playbackDiagnostics.set(video,{...playbackDiagnostics.get(video),error_code:video.error?.code});
@@ -411,13 +473,50 @@ mountMedia = function(host, asset, isTarget = false) {
  mountOriginalMedia(host, asset, isTarget);
  const player = host.querySelector('video,audio');
  soundLanes[isTarget?'target':'reference']?.attach(player);
+ if (player) {
+  const rate = Number($('speed')?.value || 1);
+  if (Number.isFinite(rate) && rate > 0) player.playbackRate = rate;
+  player.addEventListener('loadedmetadata', () => {
+   const latestRate = Number($('speed')?.value || 1);
+   if (Number.isFinite(latestRate) && latestRate > 0) player.playbackRate = latestRate;
+   if (!isTarget && isSyncCompareActive()) {
+    const tgt = target();
+    syncRefToTarget(tgt?.currentTime || 0, true);
+    if (tgt && !tgt.paused && !tgt.ended) {
+     const expected = (tgt.currentTime || 0) + syncOffsetSec;
+     if (expected >= -0.02 && expected < (player.duration || 0) - 0.03) player.play().catch(()=>{});
+    }
+   }
+  });
+  if (isTarget) {
+   player.addEventListener('timeupdate', () => {
+    if (!isSyncCompareActive()) return;
+    if ($('seek')?.dataset.scrubbing || $('fine-seek')?.dataset.scrubbing || $('ref-seek')?.dataset.scrubbing) return;
+    const ref = referencePlayer();
+    if (!ref || !Number.isFinite(ref.duration) || ref.duration <= 0) return;
+    const expected = (player.currentTime || 0) + syncOffsetSec;
+    if (expected >= ref.duration - 0.02 || expected < -0.02) {
+     if (!ref.paused) ref.pause();
+     return;
+    }
+    if (!player.paused && !player.ended) {
+     if (ref.paused && !ref.seeking) {
+      try { ref.currentTime = Math.max(0, expected); } catch (_) {}
+      ref.play().catch(()=>{});
+     } else if (!ref.seeking && Math.abs((ref.currentTime || 0) - expected) > 0.2) {
+      try { ref.currentTime = Math.max(0, expected); } catch (_) {}
+     }
+    }
+   });
+  }
+ }
  player?.addEventListener('play', () => {
+  if (isSyncCompareActive()) return;
   const peer = isTarget ? referencePlayer() : target();
   if (peer && peer !== player && !peer.paused && !peer.muted && !player.muted) peer.pause();
  });
  const video = host.querySelector('video');
  if (!video) return;
- if (isTarget) video.playbackRate = Number($('speed')?.value || 1);
 
  attachPlaybackQuality(video, asset, isTarget);
 };
@@ -458,7 +557,11 @@ function bindScrubber(rail, getMedia) {
  const SCRUB_INTERVAL_MS = 33;
  function seekTo(media, at) {
   if (!media || media !== getMedia() || !Number.isFinite(media.duration)) return;
-  media.currentTime = Math.max(0, Math.min(at, media.duration));
+  const clamped = Math.max(0, Math.min(at, media.duration));
+  media.currentTime = clamped;
+  if (isSyncCompareActive() && (rail.id === 'seek' || rail.id === 'fine-seek')) {
+   syncRefToTarget(clamped, false);
+  }
  }
  function sample(event) {
   const rect = rail.getBoundingClientRect();
@@ -521,9 +624,29 @@ function bindScrubber(rail, getMedia) {
   if (media && media === getMedia() && Number.isFinite(media.duration)) {
    media.pause?.();
    const targetAt = Math.max(0, Math.min(at, media.duration));
+   if (isSyncCompareActive()) {
+    if (rail.id === 'seek' || rail.id === 'fine-seek') {
+     const ref = referencePlayer();
+     ref?.pause?.();
+     syncRefToTarget(targetAt, true);
+    } else if (rail.id === 'ref-seek') {
+     const tgt = target();
+     if (tgt) {
+      syncOffsetSec = targetAt - (tgt.currentTime || 0);
+      window.R2VSyncCompare?.refreshUi?.();
+     }
+    }
+   }
    const resumeIfNeeded = () => {
     if (completed !== generation || !wasPlaying || media !== getMedia() || !media.isConnected) return;
     media.play?.().catch?.(() => {});
+    if (isSyncCompareActive() && (rail.id === 'seek' || rail.id === 'fine-seek')) {
+     const ref = referencePlayer();
+     const expected = targetAt + syncOffsetSec;
+     if (ref && Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
+      ref.play?.().catch?.(() => {});
+     }
+    }
    };
    if (wasPlaying) {
     let resumed = false;
@@ -783,6 +906,8 @@ if (seekInput && clockLabel && laneRow) {
   if (sel) sel.value = String(next);
   const v = target();
   if (v) v.playbackRate = next;
+  const refV = referencePlayer();
+  if (refV) refV.playbackRate = next;
   speedBtn.textContent = next + '× ▾';
   speedBtn.dataset.rate = String(next);
   speedBtn.classList.toggle('active', Math.abs(next - 1) > 0.001);
@@ -886,9 +1011,170 @@ soundLanes.reference=soundLane('reference','参考素材',document.createElement
 soundLanes.target.attach(target());soundLanes.reference.attach(referencePlayer());
 clientFetch(BASE+'prefs').then(r=>r.json()).then(p=>Object.values(soundLanes).forEach(lane=>lane.load(p))).catch(()=>{});
 const refClock=document.createElement('span');refClock.className='media-clock';$('reference-controls').append(refClock);
-const syncRefBase=syncReference;syncReference=function(){syncRefBase();const v=$('reference-stage').querySelector('video,audio');refClock.textContent=v?(v.currentTime||0).toFixed(3)+' / '+(Number.isFinite(v.duration)?v.duration.toFixed(3):'—')+' 秒':'';};
+const refSyncBtn=document.createElement('button');
+refSyncBtn.type='button';
+refSyncBtn.id='ref-sync-toggle';
+refSyncBtn.className='ref-sync-btn';
+refSyncBtn.textContent='同步';
+refSyncBtn.setAttribute('aria-pressed','false');
+refSyncBtn.title='开启后，参考视频/音频与目标视频同播同停、进度与倍速联动';
+const refAlignBtn=document.createElement('button');
+refAlignBtn.type='button';
+refAlignBtn.id='ref-sync-align';
+refAlignBtn.className='ref-sync-align-btn';
+refAlignBtn.hidden=true;
+refAlignBtn.textContent='0s 对齐';
+refAlignBtn.title='点击锁定当前两画面时间差（适合延长/局部参考）；双击恢复从 0 秒对齐';
+$('ref-play').after(refSyncBtn, refAlignBtn);
+
+function formatSyncOffset(sec) {
+ if (!Number.isFinite(sec) || Math.abs(sec) < 0.015) return '0s 对齐';
+ return (sec > 0 ? '+' : '') + sec.toFixed(1) + 's';
+}
+function refreshSyncCompareUi() {
+ refSyncBtn.setAttribute('aria-pressed', String(syncCompareEnabled));
+ refSyncBtn.classList.toggle('on', syncCompareEnabled);
+ refSyncBtn.textContent = syncCompareEnabled ? '同步中' : '同步';
+ const timed = reference >= 0 && ['video', 'audio'].includes(task().assets[reference]?.role);
+ refSyncBtn.hidden = !timed;
+ refAlignBtn.hidden = !(timed && syncCompareEnabled);
+ refAlignBtn.textContent = formatSyncOffset(syncOffsetSec);
+}
+function setSyncOffset(offsetSec, snapNow = false) {
+ syncOffsetSec = Number.isFinite(offsetSec) ? Math.round(offsetSec * 1000) / 1000 : 0;
+ refreshSyncCompareUi();
+ if (snapNow && isSyncCompareActive()) {
+  syncRefToTarget(target()?.currentTime || 0, true);
+ }
+}
+function alignSyncOffset() {
+ const tgt = target(), ref = referencePlayer();
+ if (!tgt || !ref) return;
+ if (Math.abs(syncOffsetSec) >= 0.02) {
+  setSyncOffset(0, true);
+  note('已恢复从 0 秒起点同步对齐');
+ } else {
+  const diff = (ref.currentTime || 0) - (tgt.currentTime || 0);
+  setSyncOffset(diff, false);
+  note(Math.abs(diff) < 0.02 ? '当前两画面已在同一秒位对齐' : '已锁定两画面时间差 ' + formatSyncOffset(diff));
+ }
+}
+function setSyncCompare(enabled, quiet = false) {
+ syncCompareEnabled = Boolean(enabled);
+ refreshSyncCompareUi();
+ if (syncCompareEnabled) {
+  const tgt = target(), ref = referencePlayer();
+  if (tgt && ref && !tgt.muted && !ref.muted && tgt.volume > 0 && ref.volume > 0) {
+   ref.muted = true;
+   if (!quiet) note('已开启双屏同步播放（参考轨默认静音防串音，点参考音量可双轨同听）');
+  } else if (!quiet) {
+   note('已开启双屏同步播放');
+  }
+  const rate = Number($('speed')?.value || 1);
+  if (ref && Number.isFinite(rate) && rate > 0) ref.playbackRate = rate;
+  if (tgt) syncRefToTarget(tgt.currentTime || 0, true);
+  tgt?._requestAutoProxy?.();
+  ref?._requestAutoProxy?.();
+  if (tgt && !tgt.paused && !tgt.ended && ref) {
+   const expected = (tgt.currentTime || 0) + syncOffsetSec;
+   if (Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
+    ref.play().catch(()=>{});
+   }
+  }
+ } else {
+  referencePlayer()?.pause();
+  if (!quiet) note('已关闭双屏同步播放');
+ }
+}
+refSyncBtn.onclick = () => setSyncCompare(!syncCompareEnabled);
+refAlignBtn.onclick = () => alignSyncOffset();
+refAlignBtn.ondblclick = e => { e.preventDefault(); setSyncOffset(0, true); note('已恢复 0 秒起点对齐'); };
+window.R2VSyncCompare = {
+ isEnabled: () => syncCompareEnabled,
+ isActive: isSyncCompareActive,
+ setEnabled: setSyncCompare,
+ getOffset: () => syncOffsetSec,
+ setOffset: setSyncOffset,
+ alignNow: alignSyncOffset,
+ refreshUi: refreshSyncCompareUi,
+};
+
+const baseSeek = seek;
+seek = function(at) {
+ baseSeek(at);
+ if (isSyncCompareActive()) {
+  referencePlayer()?.pause();
+  syncRefToTarget(target()?.currentTime || 0, true);
+ }
+};
+
+const baseTogglePlay = togglePlay;
+togglePlay = async function() {
+ if (!isSyncCompareActive()) return baseTogglePlay();
+ const v = target(), ref = referencePlayer();
+ if (!v) return;
+ try {
+  if (v.paused) {
+   const rate = Number($('speed')?.value || v.playbackRate || 1);
+   if (Number.isFinite(rate) && rate > 0) {
+    v.playbackRate = rate;
+    if (ref) ref.playbackRate = rate;
+   }
+   const expected = (v.currentTime || 0) + syncOffsetSec;
+   if (ref && Number.isFinite(ref.duration) && ref.duration > 0) {
+    try { ref.currentTime = Math.max(0, Math.min(ref.duration, expected)); } catch (_) {}
+   }
+   const jobs = [v.play()];
+   if (ref && Number.isFinite(ref.duration) && expected >= -0.02 && expected < ref.duration - 0.03) {
+    jobs.push(ref.play().catch(()=>{}));
+   }
+   await Promise.all(jobs);
+  } else {
+   v.pause();
+   ref?.pause();
+   syncRefToTarget(v.currentTime || 0, true);
+  }
+  syncPlayer();
+  syncReference();
+ } catch (_) {
+  note('播放未成功，请检查本地视频格式。');
+ }
+};
+$('play').onclick = togglePlay;
+
+const baseToggleRef = toggleRef;
+toggleRef = async function() {
+ if (isSyncCompareActive()) return togglePlay();
+ return baseToggleRef();
+};
+$('ref-play').onclick = toggleRef;
+
+let lastRefClockText = '', lastRefPlayText = '', lastRefMax = -1, refRafId = 0;
+syncReference = function() {
+ const update = () => {
+  refRafId = 0;
+  const v = $('reference-stage')?.querySelector('video,audio');
+  if (!v) {
+   if (lastRefClockText !== '') { lastRefClockText = ''; refClock.textContent = ''; }
+   return;
+  }
+  const dur = Number.isFinite(v.duration) ? v.duration : 0;
+  if (dur !== lastRefMax) { lastRefMax = dur; $('ref-seek').max = dur; }
+  if (!$('ref-seek').dataset.scrubbing) $('ref-seek').value = v.currentTime || 0;
+  const playLabel = v.paused ? '播放' : '暂停';
+  if (playLabel !== lastRefPlayText) { lastRefPlayText = playLabel; $('ref-play').textContent = playLabel; }
+  const clockStr = (v.currentTime || 0).toFixed(3) + ' / ' + (Number.isFinite(v.duration) ? v.duration.toFixed(3) : '—') + ' 秒';
+  if (clockStr !== lastRefClockText) { lastRefClockText = clockStr; refClock.textContent = clockStr; }
+ };
+ if (typeof requestAnimationFrame === 'function' && referencePlayer() && !referencePlayer().paused) {
+  if (!refRafId) refRafId = requestAnimationFrame(update);
+ } else {
+  if (refRafId) { cancelAnimationFrame(refRafId); refRafId = 0; }
+  update();
+ }
+};
 // Hide reference transport bar for static images so it does not waste vertical height.
-const openReferenceBase=openAsset;openAsset=function(i){openReferenceBase(i);if(reference>=0){const a=task().assets[reference];const timed=a.role==='video'||a.role==='audio';$('reference-controls').hidden=!timed;$('ref-play').hidden=$('ref-seek').hidden=!timed;refClock.textContent=timed?'读取时长…':'';}};
+const openReferenceBase=openAsset;openAsset=function(i){openReferenceBase(i);if(reference>=0){const a=task().assets[reference];const timed=a.role==='video'||a.role==='audio';$('reference-controls').hidden=!timed;$('ref-play').hidden=$('ref-seek').hidden=!timed;lastRefClockText='读取时长…';refClock.textContent=timed?'读取时长…':'';refreshSyncCompareUi();}};
 /* v4.7.5: one magnify entry with a snapshot. Exiting restores layout,
    manuscript scroll, reference selection and playback position. */
 let overlaySnapshot=null;
